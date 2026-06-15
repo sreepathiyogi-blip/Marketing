@@ -1505,6 +1505,58 @@
             margin: 4px 0 0;
             width: fit-content;
         }
+        .acc-toggle-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.acc-toggle-btn {
+    background: transparent;
+    border: 1px solid #242424;
+    padding: 7px 14px;
+    border-radius: 999px;
+    color: var(--text);
+    cursor: pointer;
+    font-weight: 700;
+    font-size: .82rem;
+    transition: all .2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.acc-toggle-btn:hover {
+    background: #1a1a1a;
+    transform: translateY(-2px);
+}
+
+.acc-toggle-btn.active {
+    background: linear-gradient(90deg, #5eb3ff, #3b82f6);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 0 14px rgba(94,179,255,0.35);
+}
+
+.acc-toggle-btn .acc-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.7;
+    flex-shrink: 0;
+}
+
+.acc-toggle-lbl {
+    font-size: .7rem;
+    color: var(--muted-2);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-right: 4px;
+}
     </style>
 </head>
 
@@ -1668,23 +1720,26 @@
         </aside>
 
         <main class="main">
-            <div class="toolbar" id="toolbar" style="display:none">
-                <div class="tabs" id="tabs" role="tablist"></div>
-                <div style="display:flex;gap:10px;align-items:center">
-                    <div class="sort-box">
-                        <select id="sortBy" aria-label="Sort ads by">
-                            <option value="spend-desc">Spend ↓</option>
-                            <option value="spend-asc">Spend ↑</option>
-                            <option value="roas-desc">ROAS ↓</option>
-                            <option value="roas-asc">ROAS ↑</option>
-                            <option value="cpc-asc">CPC ↑</option>
-                            <option value="cpc-desc">CPC ↓</option>
-                            <option value="purchases-desc">Purchases ↓</option>
-                            <option value="ctr-desc">CTR ↓</option>
-                        </select>
-                    </div>
-                </div>
+        <div class="toolbar" id="toolbar" style="display:none">
+    <div id="accToggleRow" class="acc-toggle-row" style="width:100%"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;width:100%;flex-wrap:wrap;gap:10px;">
+        <div class="tabs" id="tabs" role="tablist"></div>
+        <div style="display:flex;gap:10px;align-items:center">
+            <div class="sort-box">
+                <select id="sortBy" aria-label="Sort ads by">
+                    <option value="spend-desc">Spend ↓</option>
+                    <option value="spend-asc">Spend ↑</option>
+                    <option value="roas-desc">ROAS ↓</option>
+                    <option value="roas-asc">ROAS ↑</option>
+                    <option value="cpc-asc">CPC ↑</option>
+                    <option value="cpc-desc">CPC ↓</option>
+                    <option value="purchases-desc">Purchases ↓</option>
+                    <option value="ctr-desc">CTR ↓</option>
+                </select>
             </div>
+        </div>
+    </div>
+</div>
             <div class="summary" id="summary" style="display:none" role="region" aria-label="Performance summary"></div>
             <div id="content">
                 <div style="padding:60px 20px;text-align:center;color:var(--muted-2)">
@@ -1855,6 +1910,7 @@
 
                         UI.setStatus(`${State.ads.length} ads loaded`);
                         UI.renderTabs();
+try { renderAccToggles(); } catch(e) {}
 
                         if (data.tab && data.tab !== 'all') {
                             const tabBtn = DOM.get('tabs').querySelector(`[data-f="${data.tab}"]`);
@@ -2534,7 +2590,7 @@
                     await Promise.all(accountPromises);
                     UI.setStatus(`${State.ads.length} ads loaded`);
                     State.filtered = State.ads.slice();
-                    UI.renderTabs(); UI.renderSummary(); sortAndRender();
+                    UI.renderTabs(); renderAccToggles(); UI.renderSummary(); sortAndRender();
                     DOM.get('toolbar').style.display = 'flex';
                     DOM.get('exportBtn').disabled = !State.ads.length;
                     DOM.get('exportBtn').onclick = exportToExcel;
@@ -2567,6 +2623,42 @@
                 UI.renderSummary(); sortAndRender();
             }
 
+            function renderAccToggles() {
+    const row = document.getElementById('accToggleRow');
+    if (!row) return;
+    if (State.accounts.size < 2) { row.style.display = 'none'; return; }
+    row.style.display = 'flex';
+    const accounts = Array.from(State.accounts);
+    const accColors = ['#5eb3ff', '#b88cff', '#4caf50', '#ffb84d', '#ff7043', '#34d399'];
+    let currentAcc = null;
+
+    function renderBtns() {
+        row.innerHTML = `<span class="acc-toggle-lbl">Account</span>`;
+        const allBtn = document.createElement('button');
+        allBtn.className = 'acc-toggle-btn' + (currentAcc === null ? ' active' : '');
+        allBtn.innerHTML = `<span class="acc-dot"></span> All`;
+        allBtn.onclick = () => { currentAcc = null; State.filtered = State.ads.slice(); UI.renderSummary(); sortAndRender(); renderBtns(); };
+        row.appendChild(allBtn);
+
+        accounts.forEach((acc, i) => {
+            const count = State.ads.filter(a => a.account === acc).length;
+            const color = accColors[i % accColors.length];
+            const btn = document.createElement('button');
+            btn.className = 'acc-toggle-btn' + (currentAcc === acc ? ' active' : '');
+            btn.style.setProperty('--acc-color', color);
+            if (currentAcc === acc) btn.style.background = `linear-gradient(90deg, ${color}, ${color}cc)`;
+            btn.innerHTML = `<span class="acc-dot" style="background:${color};opacity:1"></span> Account ${i + 1} <span style="opacity:.6;font-size:.72rem;">(${count})</span>`;
+            btn.title = acc;
+            btn.onclick = () => {
+                currentAcc = acc;
+                State.filtered = State.ads.filter(a => a.account === acc);
+                UI.renderSummary(); sortAndRender(); renderBtns();
+            };
+            row.appendChild(btn);
+        });
+    }
+    renderBtns();
+}
             function exportToExcel() {
                 const data = State.filtered.map(a => ({
                     'ad ID': a.id, 'AD name': a.name, 'AD Link': a.bestLink || a.permalink || a.postUrl || (a.igShortcode ? `https://www.instagram.com/p/${a.igShortcode}/` : '') || '',
