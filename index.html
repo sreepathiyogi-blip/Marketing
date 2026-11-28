@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8" />
-    <title>Kenaz Ad Studio – Live Ads Preview (Prefilled)</title>
+    <title>Kenaz Ad Studio – Live Ads Preview</title>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
         rel="stylesheet">
@@ -221,7 +221,7 @@
             margin-left: 6px
         }
 
-        /* ── SIDEBAR FIX: properly constrained, scrollable, no overflow ── */
+        /* ── SIDEBAR: properly constrained, scrollable, no overflow ── */
         .sidebar {
             position: fixed;
             right: -380px;
@@ -1440,7 +1440,7 @@
             letter-spacing: .5px
         }
 
-        /* ── Competitor embed panel (new link-based design) ── */
+        /* ── Competitor embed panel (link-based design) ── */
         .comp-link-card {
             display: flex;
             align-items: center;
@@ -1467,6 +1467,7 @@
             font-size: 1.1rem;
             flex-shrink: 0;
         }
+
         .change-badge {
             display: inline-flex;
             align-items: center;
@@ -1505,58 +1506,59 @@
             margin: 4px 0 0;
             width: fit-content;
         }
+
         .acc-toggle-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    flex-wrap: wrap;
-    margin-bottom: 12px;
-}
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
 
-.acc-toggle-btn {
-    background: transparent;
-    border: 1px solid #242424;
-    padding: 7px 14px;
-    border-radius: 999px;
-    color: var(--text);
-    cursor: pointer;
-    font-weight: 700;
-    font-size: .82rem;
-    transition: all .2s;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
+        .acc-toggle-btn {
+            background: transparent;
+            border: 1px solid #242424;
+            padding: 7px 14px;
+            border-radius: 999px;
+            color: var(--text);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: .82rem;
+            transition: all .2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
 
-.acc-toggle-btn:hover {
-    background: #1a1a1a;
-    transform: translateY(-2px);
-}
+        .acc-toggle-btn:hover {
+            background: #1a1a1a;
+            transform: translateY(-2px);
+        }
 
-.acc-toggle-btn.active {
-    background: linear-gradient(90deg, #5eb3ff, #3b82f6);
-    color: #fff;
-    border-color: transparent;
-    box-shadow: 0 0 14px rgba(94,179,255,0.35);
-}
+        .acc-toggle-btn.active {
+            background: linear-gradient(90deg, #5eb3ff, #3b82f6);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 0 14px rgba(94, 179, 255, 0.35);
+        }
 
-.acc-toggle-btn .acc-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: currentColor;
-    opacity: 0.7;
-    flex-shrink: 0;
-}
+        .acc-toggle-btn .acc-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            opacity: 0.7;
+            flex-shrink: 0;
+        }
 
-.acc-toggle-lbl {
-    font-size: .7rem;
-    color: var(--muted-2);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    margin-right: 4px;
-}
+        .acc-toggle-lbl {
+            font-size: .7rem;
+            color: var(--muted-2);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-right: 4px;
+        }
     </style>
 </head>
 
@@ -1572,8 +1574,8 @@
             </div>
 
             <div class="search-box" style="max-width:420px">
-                <input id="accInput" placeholder="Campaign / Ad Account IDs (act_123, act_456) – press Enter or Search"
-                    aria-label="Campaign or Ad Account IDs">
+                <input id="accInput" placeholder="Ad Account IDs (act_123, act_456) – press Enter or Search"
+                    aria-label="Ad Account IDs">
                 <button id="searchBtn" aria-label="Search Accounts">Search</button>
             </div>
 
@@ -1582,7 +1584,7 @@
                     <span class="dot" id="dot" aria-hidden="true"></span>
                     <span id="statusTxt">Ready</span>
                 </div>
-                <button class="icon-btn" id="refreshBtn" title="Refresh" aria-label="Refresh data">↻</button>
+                <button class="icon-btn" id="refreshBtn" title="Reload latest data" aria-label="Reload latest data">↻</button>
                 <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Open settings">⚙</button>
                 <button id="soundToggle" class="icon-btn sound-toggle" title="Toggle sound" aria-pressed="false"
                     aria-label="Toggle sound">🔊</button>
@@ -1592,22 +1594,18 @@
 
         <div class="overlay" id="overlay" aria-hidden="true"></div>
 
-        <!-- SIDEBAR: uses .sidebar-inner wrapper for proper padding + scroll -->
+        <!-- SIDEBAR -->
         <aside class="sidebar" id="sidebar" role="dialog" aria-labelledby="settingsTitle" aria-modal="true">
             <h3 id="settingsTitle">Settings <button class="close" id="closeSidebar"
                     aria-label="Close settings">×</button></h3>
             <div class="sidebar-inner">
                 <div class="field">
-                    <label for="token">Access Token</label>
-                    <input type="password" id="token" placeholder="Graph API token (paste here to test)"
-                        autocomplete="off">
-                    <label style="display:flex;align-items:center;gap:8px;margin-top:8px">
-                        <input type="checkbox" id="rememberToken">
-                        <span style="color:var(--muted)">Remember token</span>
-                    </label>
+                    <label>Data Source</label>
+                    <small id="dataSourceNote" style="margin-top:0">Ads data is exported automatically every morning
+                        (data/ads_daily.json). No access token is needed here.</small>
                 </div>
                 <div class="field">
-                    <label for="accountIds">Campaign / Ad Account IDs</label>
+                    <label for="accountIds">Ad Account IDs</label>
                     <textarea id="accountIds" placeholder="act_123456789&#10;act_987654321" rows="4"></textarea>
                     <small>One per line or comma separated</small>
                 </div>
@@ -1647,6 +1645,7 @@
                         <option value="PAUSED">Paused Only</option>
                         <option value="">All</option>
                     </select>
+                    <small>"Active" = status ACTIVE and spent in the last 3 days.</small>
                 </div>
                 <div class="field">
                     <label style="display:flex;align-items:center;gap:8px;text-transform:none;font-size:.85rem;cursor:pointer">
@@ -1720,31 +1719,31 @@
         </aside>
 
         <main class="main">
-        <div class="toolbar" id="toolbar" style="display:none">
-    <div id="accToggleRow" class="acc-toggle-row" style="width:100%"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;width:100%;flex-wrap:wrap;gap:10px;">
-        <div class="tabs" id="tabs" role="tablist"></div>
-        <div style="display:flex;gap:10px;align-items:center">
-            <div class="sort-box">
-                <select id="sortBy" aria-label="Sort ads by">
-                    <option value="spend-desc">Spend ↓</option>
-                    <option value="spend-asc">Spend ↑</option>
-                    <option value="roas-desc">ROAS ↓</option>
-                    <option value="roas-asc">ROAS ↑</option>
-                    <option value="cpc-asc">CPC ↑</option>
-                    <option value="cpc-desc">CPC ↓</option>
-                    <option value="purchases-desc">Purchases ↓</option>
-                    <option value="ctr-desc">CTR ↓</option>
-                </select>
+            <div class="toolbar" id="toolbar" style="display:none">
+                <div id="accToggleRow" class="acc-toggle-row" style="width:100%"></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;width:100%;flex-wrap:wrap;gap:10px;">
+                    <div class="tabs" id="tabs" role="tablist"></div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="sort-box">
+                            <select id="sortBy" aria-label="Sort ads by">
+                                <option value="spend-desc">Spend ↓</option>
+                                <option value="spend-asc">Spend ↑</option>
+                                <option value="roas-desc">ROAS ↓</option>
+                                <option value="roas-asc">ROAS ↑</option>
+                                <option value="cpc-asc">CPC ↑</option>
+                                <option value="cpc-desc">CPC ↓</option>
+                                <option value="purchases-desc">Purchases ↓</option>
+                                <option value="ctr-desc">CTR ↓</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
             </div>
-        </div>
-    </div>
-</div>
             <div class="summary" id="summary" style="display:none" role="region" aria-label="Performance summary"></div>
             <div id="content">
                 <div style="padding:60px 20px;text-align:center;color:var(--muted-2)">
-                    <h3 style="margin-bottom:8px">Enter Campaign / Ad Account IDs</h3>
-                    <p>Click Settings to configure and load your ads (Kenaz Perfumes)</p>
+                    <h3 style="margin-bottom:8px">Loading your ads…</h3>
+                    <p>If nothing appears, open Settings and click "Load All Ads" (Kenaz Perfumes)</p>
                 </div>
             </div>
         </main>
@@ -1807,6 +1806,7 @@
                                 🔥 Similar Ads (Yours)</h5>
                             <div id="similarAdsGrid" style="display:flex;flex-direction:column;gap:10px;"></div>
                         </div>
+                    </div>
                 </aside>
             </div>
         </div>
@@ -1818,9 +1818,16 @@
         (function () {
             'use strict';
 
-            const DEFAULT_TOKEN ='EAAPfnh6pvVMBRvPNMqn73PPCGN5tAMhj4IZAUEky8vDaoZAVE5ZCZAHJPiTAuGgK0ZCwJedx6S5rSS2vhDjYWzHPwg1XhHRuZC3kNmRhUqIif6NSvZABJkYAsVrWpZBHLq9BHPEOjNrhcqdItCmFWPqA7oVskttzOTVwifFZAt9ubwvJPv4ZAd2y1yqWBNnE3uMz7zUwZDZD';
+            // ──────────────────────────────────────────────────────────────────
+            // DATA SOURCE: ./data/ads_daily.json + ./data/ads.json
+            // Written every morning by the GitHub Action (scripts/export_meta_api.py).
+            // No Meta access token is used or stored in this page.
+            // ──────────────────────────────────────────────────────────────────
             const DEFAULT_ACCOUNTS = 'act_1820431671907314, act_24539675529051798';
-            const AUTO_LOAD = false;
+            const AUTO_LOAD = true;
+
+            const DATA_BASE = './data/';
+            const LIVE_WINDOW_DAYS = 3;   // "Active" = status ACTIVE AND spent in the last N days
 
             const AI_CONFIG = {
                 provider: 'perplexity',
@@ -1837,9 +1844,6 @@
             };
 
             const CONFIG = {
-                API_VERSION: 'v21.0',
-                BATCH_SIZE: 10,
-                INSIGHTS_BATCH_SIZE: 20,
                 STORAGE_KEYS: {
                     TOKEN: 'kenaz_tk',
                     ACCOUNTS: 'kenaz_acc',
@@ -1850,9 +1854,7 @@
                     REMEMBER_TOKEN: 'kenaz_remember_tk',
                     COMPETITORS: 'kenaz_competitors',
                     COMPARE: 'kenaz_compare'
-                },
-                AD_FIELDS: 'id,name,status,effective_status,creative{id,object_story_id,image_url,thumbnail_url,video_id,instagram_permalink_url}',
-                INSIGHT_FIELDS: 'spend,impressions,reach,ctr,cpc,cpm,frequency,inline_link_clicks,actions,action_values,video_thruplay_watched_actions,video_p100_watched_actions'
+                }
             };
 
             const State = {
@@ -1910,7 +1912,7 @@
 
                         UI.setStatus(`${State.ads.length} ads loaded`);
                         UI.renderTabs();
-try { renderAccToggles(); } catch(e) {}
+                        try { renderAccToggles(); } catch (e) { }
 
                         if (data.tab && data.tab !== 'all') {
                             const tabBtn = DOM.get('tabs').querySelector(`[data-f="${data.tab}"]`);
@@ -2002,142 +2004,73 @@ try { renderAccToggles(); } catch(e) {}
                 }
             };
 
-            const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-            const API = {
-                async call(endpoint, params, token, signal) {
-                    const url = new URL(`https://graph.facebook.com/${CONFIG.API_VERSION}/${endpoint}`);
-                    Object.keys(params || {}).forEach(k => url.searchParams.set(k, params[k]));
-                    if (token) url.searchParams.set('access_token', token);
-                    const response = await fetch(url, { signal });
-                    const json = await response.json();
-                    if (json?.error) throw new Error(json.error.message || JSON.stringify(json.error));
-                    return json;
-                },
+            // ──────────────────────────────────────────────────────────────────
+            // DATA LOADING (static JSON written daily by the GitHub Action)
+            // ──────────────────────────────────────────────────────────────────
+            let _jsonCache = null;
 
-                async fetchAds(account, token, status, signal) {
-                    let ads = [];
-                    let url = `https://graph.facebook.com/${CONFIG.API_VERSION}/${account}/ads?fields=${encodeURIComponent(CONFIG.AD_FIELDS)}&limit=100&access_token=${token}`;
-                    if (status) url += '&filtering=' + encodeURIComponent(JSON.stringify([{ field: 'effective_status', operator: 'IN', value: [status] }]));
-                    const processPage = async (pageUrl) => {
-                        const response = await fetch(pageUrl, { signal });
-                        const json = await response.json();
-                        if (json?.error) throw new Error(json.error.message || JSON.stringify(json.error));
-                        if (json.data) ads.push(...json.data.map(a => ({ ...a, account })));
-                        if (json?.paging?.next) await processPage(json.paging.next);
-                    };
-                    await processPage(url);
-                    return ads;
-                },
-
-                async fetchInsights(ids, since, until, token, signal) {
-                    const results = {};
-                    if (!ids || ids.length === 0) return results;
-                    const runBatch = async (batchIds) => {
-                        const batchRequests = batchIds.map(id => ({
-                            method: 'GET',
-                            relative_url: `${encodeURIComponent(id)}/insights?fields=${encodeURIComponent(CONFIG.INSIGHT_FIELDS)}&time_range=${encodeURIComponent(JSON.stringify({ since, until }))}`
-                        }));
-                        try {
-                            const resp = await fetch(`https://graph.facebook.com/${CONFIG.API_VERSION}/?access_token=${token}`, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ batch: batchRequests }),
-                                signal
-                            });
-                            const batchResults = await resp.json();
-                            if (Array.isArray(batchResults)) {
-                                batchResults.forEach((r, idx) => {
-                                    const id = batchIds[idx];
-                                    if (r && r.code === 200 && r.body) {
-                                        try {
-                                            const parsed = JSON.parse(r.body);
-                                            if (parsed.data && parsed.data[0]) results[id] = parsed.data[0];
-                                        } catch (e) { }
-                                    }
-                                });
-                            }
-                        } catch (e) { console.warn('Insight batch failed:', e); }
-                    };
-                    for (let i = 0; i < ids.length; i += CONFIG.INSIGHTS_BATCH_SIZE) {
-                        const chunk = ids.slice(i, i + CONFIG.INSIGHTS_BATCH_SIZE);
-                        UI.setStatus(`Fetching insights ${i + 1}-${Math.min(i + CONFIG.INSIGHTS_BATCH_SIZE, ids.length)} of ${ids.length}`, 'loading');
-                        await runBatch(chunk);
-                    }
-                    return results;
-                },
-
-                async fetchPermalinksBatch(ads, token, signal) {
-                    const results = {};
-                    const base = State.permalinkBase || {};
-                    const adIds = ads.filter(ad => ad.id).map(ad => ad.id);
-                    if (adIds.length === 0) return results;
-
-                    // Use cached permalinks from permalink_base.json where available
-                    const idsToFetch = [];
-                    adIds.forEach(id => {
-                        if (base[id]) {
-                            results[id] = { permalink: base[id], platform: platformFromUrl(base[id]), image_url: '' };
-                        } else {
-                            idsToFetch.push(id);
-                        }
-                    });
-                    if (idsToFetch.length === 0) return results;
-
-                    const BATCH = 50;
-                    for (let i = 0; i < idsToFetch.length; i += BATCH) {
-                        const batch = idsToFetch.slice(i, i + BATCH);
-                        const idFilter = JSON.stringify([{ field: 'id', operator: 'IN', value: batch }]);
-                        try {
-                            const url = `https://graph.facebook.com/${CONFIG.API_VERSION}/${ads[0].account}/ads?access_token=${encodeURIComponent(token)}&fields=${encodeURIComponent('id,creative{object_story_id,effective_object_story_id,instagram_permalink_url,image_url,thumbnail_url}')}&filtering=${encodeURIComponent(idFilter)}&limit=50`;
-                            const response = await fetch(url, { signal });
-                            const json = await response.json();
-                            if (json.data) {
-                                json.data.forEach(ad => {
-                                    const adId = ad.id || '';
-                                    const creative = ad.creative || {};
-                                    const igPermalink = creative.instagram_permalink_url || '';
-                                    const objectStoryId = creative.object_story_id || creative.effective_object_story_id || '';
-                                    const imageUrl = creative.image_url || creative.thumbnail_url || '';
-                                    if (igPermalink) {
-                                        results[adId] = { permalink: igPermalink, platform: 'Instagram', image_url: imageUrl };
-                                    } else if (objectStoryId && objectStoryId.includes('_')) {
-                                        const [pageId, postId] = objectStoryId.split('_', 2);
-                                        results[adId] = { permalink: `https://www.facebook.com/${pageId}/posts/${postId}`, platform: 'Facebook', image_url: imageUrl };
-                                    } else {
-                                        results[adId] = { permalink: '', platform: 'Facebook', image_url: imageUrl };
-                                    }
-                                });
-                            }
-                        } catch (e) { console.warn(`Permalink batch ${Math.floor(i / BATCH) + 1} failed:`, e); }
-                    }
-                    return results;
-                },
-
-                async fetchVideoSource(videoId, token, signal) {
-                    if (!videoId) return '';
-                    try {
-                        const url = new URL(`https://graph.facebook.com/${CONFIG.API_VERSION}/${videoId}`);
-                        url.searchParams.set('fields', 'source');
-                        if (token) url.searchParams.set('access_token', token);
-                        const r = await fetch(url.toString(), { signal });
-                        const j = await r.json();
-                        if (j && j.source) return j.source;
-                    } catch (e) { }
-                    return '';
-                }
-            };
-
-            async function graphGet(resourceId, params = {}, token, signal) {
-                try { return await API.call(resourceId, params, token, signal); } catch (e) { throw e; }
+            async function fetchDataFiles(force) {
+                if (_jsonCache && !force) return _jsonCache;
+                const bust = force ? `?_=${Date.now()}` : '';
+                const opts = { cache: force ? 'no-store' : 'default' };
+                const get = async (file) => {
+                    const r = await fetch(DATA_BASE + file + bust, opts);
+                    if (!r.ok) throw new Error(`${file}: HTTP ${r.status} (has the GitHub Action run yet?)`);
+                    return r.json();
+                };
+                const [daily, meta] = await Promise.all([get('ads_daily.json'), get('ads.json')]);
+                _jsonCache = { daily, ads: meta.ads || {} };
+                return _jsonCache;
             }
 
-            function convertStoryIdToFacebookPost(storyId) {
-                try {
-                    if (!storyId || typeof storyId !== 'string' || !storyId.includes('_')) return '';
-                    const [pageId, postId] = storyId.split('_');
-                    if (!pageId || !postId) return '';
-                    return `https://www.facebook.com/${pageId}/posts/${postId}/`;
-                } catch (e) { return ''; }
+            // rows: [ad_id, date, spend, imp, clicks, reach, purchases, rev, lpv, atc, ci, v3, tp, p100]
+            function aggregateRows(rows, since, until) {
+                const out = new Map();
+                for (let i = 0; i < rows.length; i++) {
+                    const r = rows[i];
+                    const day = r[1];
+                    if (day < since || day > until) continue;
+                    let a = out.get(r[0]);
+                    if (!a) {
+                        a = { spend: 0, imp: 0, clicks: 0, reach: 0, purchases: 0, rev: 0, lpv: 0, atc: 0, ci: 0, v3: 0, tp: 0, p100: 0 };
+                        out.set(r[0], a);
+                    }
+                    a.spend += r[2]; a.imp += r[3]; a.clicks += r[4]; a.reach += r[5];
+                    a.purchases += r[6]; a.rev += r[7]; a.lpv += r[8]; a.atc += r[9]; a.ci += r[10]; a.v3 += r[11];
+                    a.tp += r[12] || 0; a.p100 += r[13] || 0;   // thruplays / 100% views (absent in older files)
+                }
+                return out;
+            }
+
+            // same field names the rest of the dashboard already uses
+            function metricsFromAgg(a) {
+                const { spend, imp, clicks, reach, purchases, rev, lpv, atc, ci, v3, tp, p100 } = a;
+                return {
+                    spend, rev, imp, clicks, reach, purchases, lpv, atc, ci,
+                    roas: spend > 0 ? rev / spend : 0,
+                    ctr: imp > 0 ? (clicks / imp) * 100 : 0,
+                    cpc: clicks > 0 ? spend / clicks : 0,
+                    cpm: imp > 0 ? (spend * 1000) / imp : 0,
+                    cpp: purchases > 0 ? spend / purchases : 0,
+                    v3sec: v3,
+                    thruplay: tp, p100,
+                    hookRate: imp > 0 ? (v3 / imp) * 100 : 0,
+                    holdRate: imp > 0 ? (tp / imp) * 100 : 0,
+                    completionRate: imp > 0 ? (p100 / imp) * 100 : 0,
+                    lc2lpv: clicks > 0 ? (lpv / clicks) * 100 : 0,
+                    lpv2atc: lpv > 0 ? (atc / lpv) * 100 : 0,
+                    atc2ci: atc > 0 ? (ci / atc) * 100 : 0,
+                    ci2order: ci > 0 ? (purchases / ci) * 100 : 0,
+                    // APPROXIMATE: reach is stored per day, so summing it over a range overcounts people
+                    // and this under-states true frequency for multi-day ranges.
+                    frequency: reach > 0 ? imp / reach : 0
+                };
+            }
+
+            function shiftDate(iso, days) {
+                const d = new Date(iso + 'T00:00:00Z');
+                d.setUTCDate(d.getUTCDate() + days);
+                return d.toISOString().split('T')[0];
             }
 
             async function loadPermalinkBase(force = false) {
@@ -2167,6 +2100,15 @@ try { renderAccToggles(); } catch(e) {}
                 if (/instagram\.com/i.test(url)) return 'Instagram';
                 if (/facebook\.com/i.test(url)) return 'Facebook';
                 return 'Facebook';
+            }
+
+            function convertStoryIdToFacebookPost(storyId) {
+                try {
+                    if (!storyId || typeof storyId !== 'string' || !storyId.includes('_')) return '';
+                    const [pageId, postId] = storyId.split('_');
+                    if (!pageId || !postId) return '';
+                    return `https://www.facebook.com/${pageId}/posts/${postId}/`;
+                } catch (e) { return ''; }
             }
 
             function parseManualPermaps() {
@@ -2451,157 +2393,106 @@ try { renderAccToggles(); } catch(e) {}
                 };
             })();
 
-            function deriveMetrics(m) {
-                if (!m) return null;
-                const getAction = (arr, type) => { if (!arr) return 0; const item = arr.find(x => x.action_type === type); return item ? (+item.value || 0) : 0; };
-                const spend = +m.spend || 0;
-                const imp = +m.impressions || 0;
-                const reach = +m.reach || 0;
-                const clicks = +m.inline_link_clicks || 0;
-                const purchases = getAction(m.actions, 'purchase') || getAction(m.actions, 'offsite_conversion.fb_pixel_purchase');
-                const rev = getAction(m.action_values, 'purchase') || 0;
-                const roas = spend > 0 ? (rev / spend) : 0;
-                const lpv = getAction(m.actions, 'landing_page_view');
-                const atc = getAction(m.actions, 'add_to_cart');
-                const ci = getAction(m.actions, 'initiate_checkout');
-                const ctr = imp > 0 ? (clicks / imp) * 100 : 0;
-                const cpm = imp ? (spend * 1000 / imp) : (m.cpm ? (+m.cpm) : 0);
-                const cpp = (spend && purchases > 0) ? (spend / purchases) : 0;
-                const cpc = (spend && clicks) ? (spend / clicks) : (m.cpc ? (+m.cpc) : 0);
-                const v3sec = getAction(m.actions, 'video_view') || 0;
-                const thruplay = getAction(m.video_thruplay_watched_actions, 'video_view') || 0;
-                const p100 = getAction(m.video_p100_watched_actions, 'video_view') || 0;
-                const hookRate = imp > 0 ? (v3sec / imp) * 100 : 0;
-                const holdRate = imp > 0 ? (thruplay / imp) * 100 : 0;
-                const completionRate = imp > 0 ? (p100 / imp) * 100 : 0;
-                const lc2lpv = clicks > 0 ? (lpv / clicks) * 100 : 0;
-                const lpv2atc = lpv > 0 ? (atc / lpv) * 100 : 0;
-                const atc2ci = atc > 0 ? (ci / atc) * 100 : 0;
-                const ci2order = ci > 0 ? (purchases / ci) * 100 : 0;
-                return {
-                    spend, rev, roas, ctr, cpc, cpm, cpp, imp, clicks, reach, purchases,
-                    lpv, atc, ci, v3sec, thruplay, p100, hookRate, holdRate, completionRate,
-                    lc2lpv, lpv2atc, atc2ci, ci2order, frequency: +m.frequency || 0
-                };
-            }
-
-            async function loadAds() {
+            // ──────────────────────────────────────────────────────────────────
+            // LOAD ADS (reads the JSON files; all date maths happens in the browser)
+            // ──────────────────────────────────────────────────────────────────
+            async function loadAds(force) {
+                force = force === true;                         // button handlers pass an Event; ignore it
                 memoryStorage.setItem(CONFIG.STORAGE_KEYS.PERMAPS, DOM.get('manualPermaps')?.value || '');
                 memoryStorage.setItem(CONFIG.STORAGE_KEYS.COMPETITORS, DOM.get('competitorBrands')?.value || '');
                 State.manualMap = parseManualPermaps();
                 if (!State.permalinkBase || !Object.keys(State.permalinkBase).length) {
-                    await loadPermalinkBase();
+                    try { await loadPermalinkBase(); } catch (e) { }   // optional fallback file
                 }
-                State.controllers.forEach(c => { try { c.abort(); } catch (e) { } });
-                State.controllers = [];
+
                 UI.setStatus('Loading...', 'loading');
                 DOM.get('loadBtn').disabled = true;
                 DOM.get('content').innerHTML = `<div style="padding:60px 20px;text-align:center"><div style="opacity:.3">⏳ Loading ads...</div></div>`;
                 State.ads = []; State.filtered = []; State.products.clear(); State.accounts.clear();
-                const token = DOM.get('token').value.trim();
-                if (!token) { alert('⚠️ Please enter your access token in Settings'); DOM.get('loadBtn').disabled = false; UI.setStatus('Ready'); return; }
-                if (DOM.get('rememberToken').checked) memoryStorage.setItem(CONFIG.STORAGE_KEYS.TOKEN, token);
-                const accounts = DOM.get('accountIds').value.split(/[\n,]/).map(s => s.trim()).filter(Boolean);
-                if (!accounts.length) { alert('⚠️ Please enter at least one campaign / ad account ID'); DOM.get('loadBtn').disabled = false; UI.setStatus('Ready'); return; }
+
+                const accounts = DOM.get('accountIds').value.split(/[\n,]/).map(s => s.trim()).filter(Boolean)
+                    .map(a => (a.startsWith('act_') ? a : 'act_' + a));
                 memoryStorage.setItem(CONFIG.STORAGE_KEYS.ACCOUNTS, DOM.get('accountIds').value);
                 DOM.get('accInput').value = accounts.join(', ');
-                const since = DOM.get('since').value; const until = DOM.get('until').value; const status = DOM.get('adStatus').value;
+
+                const since = DOM.get('since').value;
+                const until = DOM.get('until').value;
+                const statusFilter = DOM.get('adStatus').value;           // ACTIVE | PAUSED | ''
                 const compareEnabled = !!DOM.get('compareToggle')?.checked;
                 memoryStorage.setItem(CONFIG.STORAGE_KEYS.COMPARE, compareEnabled ? '1' : '0');
+
                 let prevSince = '', prevUntil = '';
                 if (compareEnabled && since && until) {
-                    const sinceD = new Date(since + 'T00:00:00Z');
-                    const untilD = new Date(until + 'T00:00:00Z');
-                    const dayMs = 86400000;
-                    const lengthDays = Math.round((untilD - sinceD) / dayMs) + 1; // inclusive
-                    const prevUntilD = new Date(sinceD.getTime() - dayMs);
-                    const prevSinceD = new Date(prevUntilD.getTime() - (lengthDays - 1) * dayMs);
-                    prevSince = prevSinceD.toISOString().split('T')[0];
-                    prevUntil = prevUntilD.toISOString().split('T')[0];
+                    const lengthDays = Math.round((new Date(until) - new Date(since)) / 86400000) + 1;
+                    prevUntil = shiftDate(since, -1);
+                    prevSince = shiftDate(prevUntil, -(lengthDays - 1));
                 }
                 State.compareEnabled = compareEnabled;
                 State.prevRange = compareEnabled ? { since: prevSince, until: prevUntil } : null;
-                const controller = new AbortController(); State.controllers.push(controller);
 
                 try {
-                    const accountPromises = accounts.map(async account => {
+                    const { daily, ads: adMeta } = await fetchDataFiles(force);
+
+                    const cur = aggregateRows(daily.rows, since, until);
+                    const prev = compareEnabled ? aggregateRows(daily.rows, prevSince, prevUntil) : new Map();
+                    const liveCutoff = shiftDate(daily.until, -LIVE_WINDOW_DAYS);
+                    const accountSet = new Set(accounts);
+                    const manual = State.manualMap || {};
+
+                    if (compareEnabled && prevSince < daily.since) {
+                        console.warn(`Previous period starts ${prevSince}, but data only goes back to ${daily.since}.`);
+                    }
+
+                    cur.forEach((agg, adId) => {
+                        const rec = adMeta[adId] || {};
+                        const account = rec.acc || '';
+                        if (accountSet.size && !accountSet.has(account)) return;
+
+                        const isLive = rec.st === 'ACTIVE' && (rec.last || '') >= liveCutoff;
+                        if (statusFilter === 'ACTIVE' && !isLive) return;
+                        if (statusFilter === 'PAUSED' && rec.st !== 'PAUSED') return;
+
+                        const name = rec.n || adId;
+                        const product = Utils.getProduct(name);
+                        State.products.add(product);
                         State.accounts.add(account);
-                        UI.setStatus(`Loading ads for ${account}...`, 'loading');
-                        const accController = new AbortController(); State.controllers.push(accController);
-                        const ads = await API.fetchAds(account, token, status, accController.signal);
-                        if (!ads?.length) { return; }
-                        const adIds = ads.map(a => a.id);
-                        UI.setStatus(`Fetching insights for ${account} (${ads.length} ads)...`, 'loading');
-                        const insights = await API.fetchInsights(adIds, since, until, token, accController.signal);
-                        let prevInsights = {};
-                        if (compareEnabled && State.prevRange) {
-                            UI.setStatus(`Fetching previous-period insights for ${account}...`, 'loading');
-                            prevInsights = await API.fetchInsights(adIds, State.prevRange.since, State.prevRange.until, token, accController.signal);
-                        }
-                        UI.setStatus(`Fetching permalinks for ${account}...`, 'loading');
-                        const permalinks = await API.fetchPermalinksBatch(ads, token, accController.signal);
 
-                        for (const ad of ads) {
-                            const resolved = permalinks[ad.id] || {};
-                            let permalink = resolved.permalink || '';
-                            let platform = resolved.platform || 'Facebook';
-                            let igShortcode = '';
-                            const manual = State.manualMap || {};
-                            if (manual[ad.id]) permalink = manual[ad.id];
-                            else if (manual[ad.name]) permalink = manual[ad.name];
-                            if (permalink && /instagram\.com\/p\//i.test(permalink)) {
-                                platform = 'Instagram';
-                                const m = permalink.match(/instagram\.com\/p\/([^\/\?#]+)/i);
-                                if (m) igShortcode = m[1];
-                            }
-                            ad.permalink = permalink;
-                            ad.platform = platform;
-                            ad.igShortcode = igShortcode;
-                            ad.creative = ad.creative || {};
-                            if (resolved.image_url) {
-                                ad.creative.image_url = ad.creative.image_url || resolved.image_url;
-                                ad.creative.thumbnail_url = ad.creative.thumbnail_url || resolved.image_url;
-                            }
-                        }
+                        const postUrl = Utils.constructPermalink(rec.story || '');
+                        const permalink = manual[adId] || manual[name] || rec.ig || (State.permalinkBase && State.permalinkBase[adId]) || postUrl || '';
+                        const platform = /instagram\.com/i.test(permalink) ? 'Instagram' : 'Facebook';
+                        const igShortcode = platform === 'Instagram' ? (extractIgShortcodeFromUrl(permalink) || '') : '';
 
-                        ads.forEach(ad => {
-                            const m = insights[ad.id];
-                            if (!m) return;
-                            const cur = deriveMetrics(m);
-                            const prevM = prevInsights[ad.id];
-                            const prev = prevM ? deriveMetrics(prevM) : null;
-                            const product = Utils.getProduct(ad.name);
-                            State.products.add(product);
-                            const postUrl = Utils.constructPermalink(ad.creative?.object_story_id);
-                            const bestLink = ad.permalink || postUrl;
-                            const imageUrl = (ad.creative && (ad.creative.image_url || ad.creative.thumbnail_url || ad.creative.full_picture)) ? (ad.creative.image_url || ad.creative.thumbnail_url || ad.creative.full_picture) : Utils.getBestImage(ad.creative);
-                            State.ads.push({
-                                id: ad.id, name: ad.name, account: ad.account, status: ad.effective_status,
-                                creative: ad.creative, product, postUrl,
-                                permalink: ad.permalink || '', platform: ad.platform || 'Facebook',
-                                igShortcode: ad.igShortcode || '', bestLink: bestLink || '', imageUrl: imageUrl || '',
-                                ...cur,
-                                isReel: (ad.permalink && ad.platform === 'Instagram') || (ad.creative && String(ad.name || '').toLowerCase().includes('reel')),
-                                prev: prev || null
-                            });
+                        const metrics = metricsFromAgg(agg);
+                        const prevAgg = prev.get(adId);
+
+                        State.ads.push({
+                            id: adId, name, account,
+                            status: isLive ? 'ACTIVE' : (rec.st === 'ACTIVE' ? 'ACTIVE (no spend)' : (rec.st || 'UNKNOWN')),
+                            creative: { image_url: rec.img || '', object_story_id: rec.story || '', video_id: rec.vid || '' },
+                            product, postUrl, permalink, platform, igShortcode,
+                            bestLink: permalink || postUrl,
+                            imageUrl: rec.img || '',
+                            ...metrics,
+                            isReel: platform === 'Instagram' || /reel/i.test(name),
+                            prev: prevAgg ? metricsFromAgg(prevAgg) : null
                         });
                     });
 
-                    await Promise.all(accountPromises);
-                    UI.setStatus(`${State.ads.length} ads loaded`);
+                    const asOf = daily.generated_at
+                        ? new Date(daily.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+                        : '';
+                    UI.setStatus(`${State.ads.length} ads${asOf ? ' • data as of ' + asOf + ' IST' : ''}`);
                     State.filtered = State.ads.slice();
                     UI.renderTabs(); renderAccToggles(); UI.renderSummary(); sortAndRender();
                     DOM.get('toolbar').style.display = 'flex';
                     DOM.get('exportBtn').disabled = !State.ads.length;
                     DOM.get('exportBtn').onclick = exportToExcel;
-
                 } catch (error) {
                     console.error('❌ Load error:', error);
-                    DOM.get('content').innerHTML = `<div style="padding:60px 20px;text-align:center;color:var(--danger)"><h3>Loading Ads</h3><p style="margin-top:10px;color:var(--muted)">${Utils.escape(error.message || error)}</p><button onclick="window.AppController.load()" style="margin-top:20px;padding:10px 20px;background:var(--accent);border:0;border-radius:8px;color:#000;font-weight:800;cursor:pointer">Retry</button></div>`;
+                    DOM.get('content').innerHTML = `<div style="padding:60px 20px;text-align:center;color:var(--danger)"><h3>Could not load data</h3><p style="margin-top:10px;color:var(--muted)">${Utils.escape(error.message || error)}</p><button onclick="window.AppController.load(true)" style="margin-top:20px;padding:10px 20px;background:var(--accent);border:0;border-radius:8px;color:#000;font-weight:800;cursor:pointer">Retry</button></div>`;
                     UI.setStatus('Error', 'error');
                 } finally {
                     DOM.get('loadBtn').disabled = false;
-                    State.controllers = State.controllers.filter(c => !c.signal.aborted);
                 }
             }
 
@@ -2624,41 +2515,42 @@ try { renderAccToggles(); } catch(e) {}
             }
 
             function renderAccToggles() {
-    const row = document.getElementById('accToggleRow');
-    if (!row) return;
-    if (State.accounts.size < 2) { row.style.display = 'none'; return; }
-    row.style.display = 'flex';
-    const accounts = Array.from(State.accounts);
-    const accColors = ['#5eb3ff', '#b88cff', '#4caf50', '#ffb84d', '#ff7043', '#34d399'];
-    let currentAcc = null;
+                const row = document.getElementById('accToggleRow');
+                if (!row) return;
+                if (State.accounts.size < 2) { row.style.display = 'none'; return; }
+                row.style.display = 'flex';
+                const accounts = Array.from(State.accounts);
+                const accColors = ['#5eb3ff', '#b88cff', '#4caf50', '#ffb84d', '#ff7043', '#34d399'];
+                let currentAcc = null;
 
-    function renderBtns() {
-        row.innerHTML = `<span class="acc-toggle-lbl">Account</span>`;
-        const allBtn = document.createElement('button');
-        allBtn.className = 'acc-toggle-btn' + (currentAcc === null ? ' active' : '');
-        allBtn.innerHTML = `<span class="acc-dot"></span> All`;
-        allBtn.onclick = () => { currentAcc = null; State.filtered = State.ads.slice(); UI.renderSummary(); sortAndRender(); renderBtns(); };
-        row.appendChild(allBtn);
+                function renderBtns() {
+                    row.innerHTML = `<span class="acc-toggle-lbl">Account</span>`;
+                    const allBtn = document.createElement('button');
+                    allBtn.className = 'acc-toggle-btn' + (currentAcc === null ? ' active' : '');
+                    allBtn.innerHTML = `<span class="acc-dot"></span> All`;
+                    allBtn.onclick = () => { currentAcc = null; State.filtered = State.ads.slice(); UI.renderSummary(); sortAndRender(); renderBtns(); };
+                    row.appendChild(allBtn);
 
-        accounts.forEach((acc, i) => {
-            const count = State.ads.filter(a => a.account === acc).length;
-            const color = accColors[i % accColors.length];
-            const btn = document.createElement('button');
-            btn.className = 'acc-toggle-btn' + (currentAcc === acc ? ' active' : '');
-            btn.style.setProperty('--acc-color', color);
-            if (currentAcc === acc) btn.style.background = `linear-gradient(90deg, ${color}, ${color}cc)`;
-            btn.innerHTML = `<span class="acc-dot" style="background:${color};opacity:1"></span> Account ${i + 1} <span style="opacity:.6;font-size:.72rem;">(${count})</span>`;
-            btn.title = acc;
-            btn.onclick = () => {
-                currentAcc = acc;
-                State.filtered = State.ads.filter(a => a.account === acc);
-                UI.renderSummary(); sortAndRender(); renderBtns();
-            };
-            row.appendChild(btn);
-        });
-    }
-    renderBtns();
-}
+                    accounts.forEach((acc, i) => {
+                        const count = State.ads.filter(a => a.account === acc).length;
+                        const color = accColors[i % accColors.length];
+                        const btn = document.createElement('button');
+                        btn.className = 'acc-toggle-btn' + (currentAcc === acc ? ' active' : '');
+                        btn.style.setProperty('--acc-color', color);
+                        if (currentAcc === acc) btn.style.background = `linear-gradient(90deg, ${color}, ${color}cc)`;
+                        btn.innerHTML = `<span class="acc-dot" style="background:${color};opacity:1"></span> Account ${i + 1} <span style="opacity:.6;font-size:.72rem;">(${count})</span>`;
+                        btn.title = acc;
+                        btn.onclick = () => {
+                            currentAcc = acc;
+                            State.filtered = State.ads.filter(a => a.account === acc);
+                            UI.renderSummary(); sortAndRender(); renderBtns();
+                        };
+                        row.appendChild(btn);
+                    });
+                }
+                renderBtns();
+            }
+
             function exportToExcel() {
                 const data = State.filtered.map(a => ({
                     'ad ID': a.id, 'AD name': a.name, 'AD Link': a.bestLink || a.permalink || a.postUrl || (a.igShortcode ? `https://www.instagram.com/p/${a.igShortcode}/` : '') || '',
@@ -2957,10 +2849,8 @@ try { renderAccToggles(); } catch(e) {}
                 }, 50);
             }
 
-            /* ══════════════════════════════════════════════════════════
-               FIX: Competitor embed — Facebook blocks iframes via X-Frame-Options.
-               Replaced with a clean link-panel that opens Ad Library in a new tab.
-               ══════════════════════════════════════════════════════════ */
+            /* Competitor panel: Facebook blocks iframes (X-Frame-Options), so this is a link-panel
+               that opens the Meta Ad Library in a new tab. */
             function loadCompetitorEmbed(brandName) {
                 const embedDiv = document.getElementById('competitorEmbed');
                 if (!embedDiv) return;
@@ -2974,7 +2864,6 @@ try { renderAccToggles(); } catch(e) {}
                 embedDiv.innerHTML = `
     <div style="background:#0d0d0d;border:1px solid #1a1a1a;border-radius:12px;overflow:hidden;margin-top:4px;">
 
-      <!-- Header -->
       <div style="display:flex;justify-content:space-between;align-items:center;
                   padding:12px 14px;
                   background:linear-gradient(90deg,rgba(184,140,255,0.08),rgba(94,179,255,0.05));
@@ -2992,14 +2881,12 @@ try { renderAccToggles(); } catch(e) {}
                        display:flex;align-items:center;justify-content:center;line-height:1;">✕</button>
       </div>
 
-      <!-- Notice -->
       <div style="padding:10px 14px;background:#0a0a0a;border-bottom:1px solid #111;">
         <div style="font-size:.7rem;color:var(--muted-2);line-height:1.5;">
           ⚠️ Facebook blocks embedded previews. Click below to open directly in a new tab — you'll already be logged in.
         </div>
       </div>
 
-      <!-- Link cards -->
       <div style="padding:12px;display:flex;flex-direction:column;gap:8px;">
 
         <a href="${allAdsUrl}" target="_blank" rel="noopener noreferrer" class="comp-link-card"
@@ -3051,7 +2938,7 @@ try { renderAccToggles(); } catch(e) {}
                 DOM.get('loadBtn').onclick = loadAds;
                 DOM.get('searchBtn').onclick = () => { DOM.get('accountIds').value = DOM.get('accInput').value.split(',').map(s => s.trim()).filter(Boolean).join('\n'); loadAds(); };
                 DOM.get('accInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') { DOM.get('accountIds').value = DOM.get('accInput').value.split(',').map(s => s.trim()).filter(Boolean).join('\n'); loadAds(); } });
-                DOM.get('refreshBtn').onclick = () => { if (State.ads.length) loadAds(); };
+                DOM.get('refreshBtn').onclick = () => loadAds(true);
                 DOM.get('refreshPermalinkBaseBtn')?.addEventListener('click', async () => {
                     const btn = DOM.get('refreshPermalinkBaseBtn');
                     const orig = btn.textContent;
@@ -3209,8 +3096,8 @@ try { renderAccToggles(); } catch(e) {}
                 const today = new Date();
                 DOM.get('since').value = new Date(today - 30 * 86400000).toISOString().split('T')[0];
                 DOM.get('until').value = Utils.nowISO();
-                const savedToken = memoryStorage.getItem(CONFIG.STORAGE_KEYS.TOKEN);
-                if (savedToken) { DOM.get('token').value = savedToken; DOM.get('rememberToken').checked = true; }
+                // an access token is no longer used by this page: wipe any token saved in this browser earlier
+                try { memoryStorage.removeItem(CONFIG.STORAGE_KEYS.TOKEN); memoryStorage.removeItem(CONFIG.STORAGE_KEYS.REMEMBER_TOKEN); } catch (e) { }
                 const savedAccounts = memoryStorage.getItem(CONFIG.STORAGE_KEYS.ACCOUNTS);
                 if (savedAccounts) { DOM.get('accountIds').value = savedAccounts; DOM.get('accInput').value = savedAccounts.split('\n').join(', '); }
                 const savedPermaps = memoryStorage.getItem(CONFIG.STORAGE_KEYS.PERMAPS);
@@ -3237,18 +3124,15 @@ try { renderAccToggles(); } catch(e) {}
 
             function runInitOverrides() {
                 try {
-                    if (DEFAULT_TOKEN && DEFAULT_TOKEN.trim()) {
-                        safeSet('token', DEFAULT_TOKEN.trim());
-                        try { document.getElementById('rememberToken').checked = true; } catch (e) { }
-                    }
-                    if (DEFAULT_ACCOUNTS && DEFAULT_ACCOUNTS.trim()) {
+                    // default accounts are only pre-filled when nothing was saved in this browser
+                    if (DEFAULT_ACCOUNTS && DEFAULT_ACCOUNTS.trim() && !memoryStorage.getItem(CONFIG.STORAGE_KEYS.ACCOUNTS)) {
                         const normalized = DEFAULT_ACCOUNTS.split(/[,\n]/).map(s => s.trim()).filter(Boolean).join('\n');
                         safeSet('accountIds', normalized);
                         safeSet('accInput', normalized.split('\n').join(', '));
                         try { memoryStorage.setItem(CONFIG.STORAGE_KEYS.ACCOUNTS, normalized); } catch (e) { }
                     }
-                    if (AUTO_LOAD && DEFAULT_TOKEN && DEFAULT_ACCOUNTS) {
-                        setTimeout(() => { try { document.getElementById('loadBtn').click(); } catch (e) { } }, 700);
+                    if (AUTO_LOAD && DOM.get('accountIds') && DOM.get('accountIds').value.trim()) {
+                        setTimeout(() => { try { document.getElementById('loadBtn').click(); } catch (e) { } }, 300);
                     }
                 } catch (e) { console.warn('Prefill override failed', e); }
             }
@@ -3285,7 +3169,7 @@ try { renderAccToggles(); } catch(e) {}
                             if (!response.ok) throw new Error(`OpenAI Error: ${response.status}`);
                             data = await response.json(); result = data.choices?.[0]?.message?.content || 'No response'; break;
                         case 'anthropic':
-                            // Note: Anthropic officially does not support CORS from browsers for safety reasons. 
+                            // Note: Anthropic officially does not support CORS from browsers for safety reasons.
                             // We must use a CORS proxy to bypass the browser restriction.
                             const corsProxy = 'https://cors-anywhere.herokuapp.com/';
                             response = await fetch(corsProxy + config.endpoints.anthropic, {
