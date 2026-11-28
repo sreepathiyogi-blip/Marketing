@@ -17,7 +17,8 @@ Optional:
   EXPORT_DAYS         default 180   days of history kept in the file
   REFRESH_DAYS        default 30    days re-pulled on every normal run (Meta restates recent
                                     conversions for weeks, older days are kept from last run)
-  CHUNK_DAYS          default 7     size of each insights request
+  CHUNK_DAYS          default 3     size of each insights request (auto-splits further if Meta says it is too big)
+  PAGE_LIMIT          default 250   rows per page (auto-shrinks if Meta struggles)
   IMAGE_KEEP_DAYS     default 45    image URLs kept only for ads that spent in this window
   FULL_REFRESH        set to 1 to re-pull all EXPORT_DAYS (first run does this automatically)
   OUT_DIR             default "data"
@@ -38,7 +39,8 @@ API_VERSION = os.getenv("META_API_VERSION", "v25.0")
 BASE = f"https://graph.facebook.com/{API_VERSION}"
 EXPORT_DAYS = int(os.getenv("EXPORT_DAYS", "180"))
 REFRESH_DAYS = int(os.getenv("REFRESH_DAYS", "30"))
-CHUNK_DAYS = max(1, int(os.getenv("CHUNK_DAYS", "7")))
+CHUNK_DAYS = max(1, int(os.getenv("CHUNK_DAYS", "3")))
+PAGE_LIMIT = max(25, int(os.getenv("PAGE_LIMIT", "250")))
 IMAGE_KEEP_DAYS = int(os.getenv("IMAGE_KEEP_DAYS", "45"))
 FULL_REFRESH = os.getenv("FULL_REFRESH", "").strip().lower() in ("1", "true", "yes")
 OUT_DIR = Path(os.getenv("OUT_DIR", "data"))
@@ -106,10 +108,13 @@ def api_get(path: str, params: dict | None = None, tries: int = 6) -> dict:
                     "Meta rejected the access token (expired, revoked or missing permission).\n"
                     "Create a new token and update the META_ACCESS_TOKEN secret in GitHub."
                 )
-            retryable = err.get("code") in RATE_LIMIT_CODES or err.get("is_transient") or resp.status_code in (429, 500, 502, 503, 504)
-            if retryable and attempt < tries:
-                wait = min(60 * attempt, 300)
-                print(f"    Meta says slow down/transient (code {err.get('code')}), waiting {wait}s")
+            code = err.get("code")
+            rate_limited = code in RATE_LIMIT_CODES
+            # code 1 = "reduce the amount of data": retrying cannot help, the caller splits the request instead
+            transient = code != 1 and (bool(err.get("is_transient")) or code == 2 or resp.status_code in (429, 500, 502, 503, 504))
+            if (rate_limited or transient) and attempt < tries:
+                wait = min(60 * attempt, 300) if rate_limited else min(15 * attempt, 60)
+                print(f"    Meta says slow down/transient (code {code}), waiting {wait}s")
                 time.sleep(wait)
                 continue
             raise MetaError(err)
@@ -122,10 +127,10 @@ def api_get(path: str, params: dict | None = None, tries: int = 6) -> dict:
     raise RuntimeError("unreachable")
 
 
-def paged(path: str, params: dict):
+def paged(path: str, params: dict, tries: int = 6):
     params = dict(params)
     while True:
-        body = api_get(path, params)
+        body = api_get(path, params, tries)
         yield from body.get("data", [])
         paging = body.get("paging") or {}
         after = (paging.get("cursors") or {}).get("after")
@@ -178,23 +183,30 @@ def to_row(rec: dict) -> list:
 
 
 # --------------------------------------------------------------------------- fetching
-def fetch_insights(acc: str, start: dt.date, end: dt.date) -> list[dict]:
+def fetch_insights(acc: str, start: dt.date, end: dt.date, limit: int = PAGE_LIMIT) -> list[dict]:
     params = {
         "level": "ad",
         "time_increment": 1,
         "time_range": json.dumps({"since": start.isoformat(), "until": end.isoformat()}),
         "fields": INSIGHT_FIELDS,
-        "limit": 500,
+        "limit": limit,
         "filtering": json.dumps([{"field": "impressions", "operator": "GREATER_THAN", "value": 0}]),
     }
     try:
-        return list(paged(f"act_{acc}/insights", params))
+        return list(paged(f"act_{acc}/insights", params, tries=2))   # one quick retry, then split
     except MetaError as exc:
-        too_big = "reduce" in str(exc).lower() or exc.code == 1
-        if too_big and start < end:
+        heavy = exc.code in (1, 2) or "reduce" in str(exc).lower() or "temporarily" in str(exc).lower()
+        if not heavy:
+            raise
+        if start < end:                                   # 1) ask for fewer days at once
             mid = start + (end - start) // 2
-            print(f"    window {start}..{end} too large, splitting")
-            return fetch_insights(acc, start, mid) + fetch_insights(acc, mid + dt.timedelta(days=1), end)
+            print(f"    {acc} {start}..{end}: too heavy for Meta, splitting")
+            return (fetch_insights(acc, start, mid, limit)
+                    + fetch_insights(acc, mid + dt.timedelta(days=1), end, limit))
+        if limit > 25:                                    # 2) single day: ask for smaller pages
+            smaller = max(25, limit // 4)
+            print(f"    {acc} {start}: retrying with page size {smaller}")
+            return fetch_insights(acc, start, end, smaller)
         raise
 
 
@@ -267,7 +279,9 @@ def main() -> None:
         cur = fetch_since
         while cur <= today:
             stop = min(cur + dt.timedelta(days=CHUNK_DAYS - 1), today)
-            for rec in fetch_insights(acc, cur, stop):
+            chunk = fetch_insights(acc, cur, stop)
+            print(f"    act_{acc} {cur}..{stop}: {len(chunk):,} rows")
+            for rec in chunk:
                 if not rec.get("ad_id") or not rec.get("date_start"):
                     continue
                 row = to_row(rec)
