@@ -21,7 +21,7 @@ concurrency:
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -39,9 +39,10 @@ jobs:
         env:
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
           META_ACCOUNT_IDS: "1820431671907314,24539675529051798"
-          EXPORT_DAYS: "180"
+          HISTORY_START: "2025-10-01"   # brand started Oct 2025: keep ALL data from this day on
           REFRESH_DAYS: "30"
           FULL_REFRESH: ${{ github.event.inputs.full_refresh }}
+          PYTHONUNBUFFERED: "1"      # show log lines live instead of all at the end
 
       - name: Commit updated data
         run: |
