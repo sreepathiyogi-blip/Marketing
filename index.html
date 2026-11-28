@@ -1785,7 +1785,7 @@ body {
                 <div class="filter-row">
                     <div class="quick-row" id="quickRow"></div>
                     <div class="view-tools">
-                        <label id="embedLabel" class="embed-lbl" title="Loads the Instagram player inside each card (slower)"><input type="checkbox" id="embedToggle"> Live Instagram previews</label>
+                        <label id="embedLabel" class="embed-lbl" title="Instagram player inside each card. Turn off for lighter cards with small pictures"><input type="checkbox" id="embedToggle"> Instagram previews</label>
                         <div class="seg" role="group" aria-label="View">
                             <button id="viewCards" type="button">▦ Cards</button>
                             <button id="viewTable" type="button">☰ Table</button>
@@ -1948,7 +1948,7 @@ body {
               dailyRows: null,
               filters: { account: null, group: 'all', groupBy: 'product', search: '', quick: 'all' },
               view: 'cards',
-              embeds: false,
+              embeds: true,          // Instagram preview inside each card (the original look); the checkbox can turn it off
               sort: { field: 'spend', dir: 'desc' },
               shown: 0,
               trendHidden: false,
@@ -2242,12 +2242,12 @@ body {
           }
 
           // ── preferences kept in this browser ──
-          const PREF_KEY = 'kenaz_prefs';
+          const PREF_KEY = 'kenaz_prefs_v3';
           function loadPrefs() {
               try {
                   const p = JSON.parse(memoryStorage.getItem(PREF_KEY) || '{}');
                   if (p.view === 'table' || p.view === 'cards') State.view = p.view;
-                  State.embeds = !!p.embeds;
+                  State.embeds = p.embeds === undefined ? true : !!p.embeds;
                   if (DIMENSIONS[p.groupBy]) State.filters.groupBy = p.groupBy;
                   State.trendHidden = !!p.trendHidden;
               } catch (e) { }
