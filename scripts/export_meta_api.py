@@ -14,13 +14,18 @@ Required env var:
 Optional:
   META_ACCOUNT_IDS    default "1820431671907314,24539675529051798"  (with or without "act_")
   META_API_VERSION    default "v25.0"
-  EXPORT_DAYS         default 180   days of history kept in the file
+  HISTORY_START       e.g. 2025-10-01  first day to keep (use this once the brand has more history than EXPORT_DAYS).
+                                    If the file already starts later, ONLY the missing older days are pulled and
+                                    merged in; nothing already saved is re-pulled or lost.
+  EXPORT_DAYS         default 180   days of history kept in the file (ignored when HISTORY_START is set)
   REFRESH_DAYS        default 30    days re-pulled on every normal run (Meta restates recent
                                     conversions for weeks, older days are kept from last run)
   CHUNK_DAYS          default 3     size of each insights request (auto-splits further if Meta says it is too big)
   PAGE_LIMIT          default 250   rows per page (auto-shrinks if Meta struggles)
   IMAGE_KEEP_DAYS     default 45    image URLs kept only for ads that spent in this window
   FULL_REFRESH        set to 1 to re-pull all EXPORT_DAYS (first run does this automatically)
+  KEEP_HISTORY        default 1     never drop old days from ads_daily.json (its "since" stays fixed,
+                                    so older history can live in data/archive/ without a gap)
   OUT_DIR             default "data"
 """
 from __future__ import annotations
@@ -43,6 +48,8 @@ CHUNK_DAYS = max(1, int(os.getenv("CHUNK_DAYS", "3")))
 PAGE_LIMIT = max(25, int(os.getenv("PAGE_LIMIT", "250")))
 IMAGE_KEEP_DAYS = int(os.getenv("IMAGE_KEEP_DAYS", "45"))
 FULL_REFRESH = os.getenv("FULL_REFRESH", "").strip().lower() in ("1", "true", "yes")
+HISTORY_START = os.getenv("HISTORY_START", "").strip()
+KEEP_HISTORY = os.getenv("KEEP_HISTORY", "1").strip().lower() in ("1", "true", "yes")
 OUT_DIR = Path(os.getenv("OUT_DIR", "data"))
 
 ACCOUNTS = [
@@ -253,47 +260,77 @@ def main() -> None:
 
     started = time.time()
     today = dt.date.today()
-    full_since = today - dt.timedelta(days=EXPORT_DAYS)
+    if HISTORY_START:
+        try:
+            full_since = dt.date.fromisoformat(HISTORY_START)
+        except ValueError:
+            sys.exit(f"HISTORY_START must look like 2025-10-01 (got {HISTORY_START!r})")
+    else:
+        full_since = today - dt.timedelta(days=EXPORT_DAYS)
     wanted_accounts = sorted(f"act_{a}" for a in ACCOUNTS)
 
     existing = load_json(OUT_DIR / "ads_daily.json") or {}
     prev_ads = (load_json(OUT_DIR / "ads.json") or {}).get("ads", {})
 
-    incremental = bool(
+    compatible = bool(
         not FULL_REFRESH
         and existing.get("rows")
         and existing.get("cols") == COLS
         and existing.get("source") == "meta_api"
         and sorted(existing.get("accounts", [])) == wanted_accounts
-        and str(existing.get("since", "9999")) <= full_since.isoformat()
     )
-    fetch_since = max(full_since, today - dt.timedelta(days=REFRESH_DAYS)) if incremental else full_since
-    mode = f"incremental (re-pulling last {(today - fetch_since).days + 1} days)" if incremental else "FULL backfill"
-    print(f"Meta API {API_VERSION}: {len(ACCOUNTS)} account(s), {mode}, {fetch_since} -> {today}")
+    existing_since = None
+    if compatible:
+        try:
+            existing_since = dt.date.fromisoformat(str(existing.get("since")))
+        except ValueError:
+            compatible = False
+    incremental = compatible and existing_since <= full_since      # file already reaches back far enough
+    extend = compatible and existing_since > full_since            # file starts too late: add the older days
 
-    # 1) daily insights for the window
+    recent_start = max(full_since, today - dt.timedelta(days=REFRESH_DAYS))
+    if incremental:
+        windows = [(recent_start, today)]
+        mode = f"incremental (re-pulling last {(today - recent_start).days + 1} days)"
+    elif extend and recent_start > existing_since:
+        windows = [(full_since, existing_since - dt.timedelta(days=1)), (recent_start, today)]
+        mode = (f"EXTEND BACK to {full_since}: pulling only {full_since} .. {existing_since - dt.timedelta(days=1)} "
+                f"+ the last {(today - recent_start).days + 1} days; days already saved are kept")
+    else:
+        windows = [(full_since, today)]
+        mode = "FULL backfill"
+        compatible = incremental = extend = False
+    fetch_since = windows[-1][0]                       # rows from here on are replaced by the fresh pull
+    # first day kept in the file: never moves forward once set (nothing is ever dropped)
+    window_since = full_since
+    if incremental and KEEP_HISTORY:
+        window_since = min(existing_since, full_since)
+    print(f"Meta API {API_VERSION}: {len(ACCOUNTS)} account(s), {mode}")
+
+    # 1) daily insights for the windows
     fetched: dict[tuple, list] = {}
     info: dict[str, dict] = {}
     for acc in ACCOUNTS:
         n_acc = 0
-        cur = fetch_since
-        while cur <= today:
-            stop = min(cur + dt.timedelta(days=CHUNK_DAYS - 1), today)
-            chunk = fetch_insights(acc, cur, stop)
-            print(f"    act_{acc} {cur}..{stop}: {len(chunk):,} rows")
-            for rec in chunk:
-                if not rec.get("ad_id") or not rec.get("date_start"):
-                    continue
-                row = to_row(rec)
-                fetched[(row[0], row[1])] = row
-                info[row[0]] = {
-                    "n": rec.get("ad_name") or "",
-                    "acc": f"act_{rec.get('account_id') or acc}",
-                    "camp": rec.get("campaign_name") or "",
-                    "adset": rec.get("adset_name") or "",
-                }
-                n_acc += 1
-            cur = stop + dt.timedelta(days=1)
+        for w_start, w_end in windows:
+            cur = w_start
+            while cur <= w_end:
+                stop = min(cur + dt.timedelta(days=CHUNK_DAYS - 1), w_end)
+                chunk = fetch_insights(acc, cur, stop)
+                print(f"    act_{acc} {cur}..{stop}: {len(chunk):,} rows")
+                for rec in chunk:
+                    if not rec.get("ad_id") or not rec.get("date_start"):
+                        continue
+                    row = to_row(rec)
+                    fetched[(row[0], row[1])] = row
+                    info[row[0]] = {
+                        "n": rec.get("ad_name") or "",
+                        "acc": f"act_{rec.get('account_id') or acc}",
+                        "camp": rec.get("campaign_name") or "",
+                        "adset": rec.get("adset_name") or "",
+                    }
+                    n_acc += 1
+                cur = stop + dt.timedelta(days=1)
         print(f"  act_{acc}: {n_acc:,} ad-day rows")
 
     if not fetched:
@@ -301,9 +338,9 @@ def main() -> None:
 
     # 2) merge with the days we keep from the previous run
     rows_by_key = dict(fetched)
-    if incremental:
+    if incremental or extend:
         for row in existing["rows"]:
-            if full_since.isoformat() <= row[1] < fetch_since.isoformat():
+            if window_since.isoformat() <= row[1] < fetch_since.isoformat():
                 rows_by_key.setdefault((row[0], row[1]), row)
     rows = sorted(rows_by_key.values(), key=lambda r: (r[1], r[0]))
     rows = [r for r in rows if r[2] > 0 or r[3] > 0]
@@ -331,7 +368,7 @@ def main() -> None:
     print(f"  fetching creatives for {len(recent_ids):,} recent ads, status for {len(other_ids):,} older ads")
 
     details = fetch_objects(recent_ids, CREATIVE_FIELDS, batch=25)
-    details.update(fetch_objects(other_ids, STATUS_FIELDS, batch=50))
+    details.update(fetch_objects(other_ids, CREATIVE_FIELDS, batch=25))
     for ad_id, obj in details.items():
         rec = ads.get(ad_id)
         if rec is None:
@@ -358,7 +395,7 @@ def main() -> None:
     write_json(OUT_DIR / "ads_daily.json", {
         "generated_at": generated,
         "source": "meta_api",
-        "since": full_since.isoformat(),
+        "since": window_since.isoformat(),
         "until": today.isoformat(),
         "accounts": wanted_accounts,
         "cols": COLS,
