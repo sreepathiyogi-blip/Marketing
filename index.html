@@ -1613,13 +1613,6 @@ body {
 .roas-cell { font-weight: 800; }
 .roas-cell.good { color: var(--success); } .roas-cell.mid { color: #ffb84d; } .roas-cell.bad { color: #f87171; }
 
-.trend-wrap { background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .06); border-radius: 16px; padding: 14px 16px 8px; margin-bottom: 18px; }
-.trend-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
-.trend-sub { color: var(--muted); font-size: .8rem; margin-left: 8px; }
-.trend-legend { display: flex; gap: 14px; align-items: center; font-size: .78rem; color: var(--muted); }
-.trend-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
-.trend-btn { background: transparent; border: 1px solid #2a2a2e; color: var(--text); border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: .75rem; cursor: pointer; }
-.trend-svg { width: 100%; height: auto; display: block; }
 @media (max-width: 768px) { .view-tools { margin-left: 0; } .quick-row { flex-basis: 100%; } }
 
     </style>
@@ -1810,7 +1803,6 @@ body {
             </div>
             <div class="range-label" id="rangeLabel" style="display:none"></div>
             <div class="summary" id="summary" style="display:none" role="region" aria-label="Performance summary"></div>
-            <section class="trend-wrap" id="trend" style="display:none" aria-label="Spend and revenue over time"></section>
             <div id="content">
                 <div style="padding:60px 20px;text-align:center;color:var(--muted-2)">
                     <h3 style="margin-bottom:8px">Loading your ads…</h3>
@@ -1945,13 +1937,11 @@ body {
               compareEnabled: false,
               prevRange: null,
               range: null,
-              dailyRows: null,
               filters: { account: null, group: 'all', groupBy: 'product', search: '', quick: 'all' },
               view: 'cards',
               embeds: true,          // Instagram preview inside each card (the original look); the checkbox can turn it off
               sort: { field: 'spend', dir: 'desc' },
               shown: 0,
-              trendHidden: false,
           };
           const SessionManager = { save() { }, restore() { return false; } };   // not needed: the data files load in about a second
 
@@ -2173,7 +2163,6 @@ body {
           const MIN_SPEND_FLAG = 1000;     // Rs spent before an ad can be flagged as losing / wasting money
           const PAGE_CARDS = 24;           // cards shown at a time
           const PAGE_ROWS = 60;            // table rows shown at a time
-          const TREND_WEEKLY_AFTER_DAYS = 120;   // the chart switches to weekly bars above this many days
           const ACCOUNT_NAMES = {          // friendly names for your Meta ad accounts
               'act_1820431671907314': 'Kenaz Acc 1',
               'act_24539675529051798': 'Kenaz Acc 2'
@@ -2249,11 +2238,10 @@ body {
                   if (p.view === 'table' || p.view === 'cards') State.view = p.view;
                   State.embeds = p.embeds === undefined ? true : !!p.embeds;
                   if (DIMENSIONS[p.groupBy]) State.filters.groupBy = p.groupBy;
-                  State.trendHidden = !!p.trendHidden;
               } catch (e) { }
           }
           function savePrefs() {
-              try { memoryStorage.setItem(PREF_KEY, JSON.stringify({ view: State.view, embeds: State.embeds, groupBy: State.filters.groupBy, trendHidden: State.trendHidden })); } catch (e) { }
+              try { memoryStorage.setItem(PREF_KEY, JSON.stringify({ view: State.view, embeds: State.embeds, groupBy: State.filters.groupBy })); } catch (e) { }
           }
 
           // ── filtering: account + group + quick filter + search all work together ──
@@ -2280,7 +2268,6 @@ body {
               State.shown = 0;
               renderFilterBars();
               UI.renderSummary();
-              renderTrend();
               updateRangeLabel();
               sortAndRender();
           }
@@ -2372,51 +2359,6 @@ body {
               el.innerHTML = html; el.style.display = 'block';
           }
 
-          // ── daily spend vs revenue chart (drawn as plain SVG, no library) ──
-          function renderTrend() {
-              const el = DOM.get('trend'); if (!el) return;
-              const r = State.range;
-              if (!State.filtered.length || !State.dailyRows || !r) { el.style.display = 'none'; return; }
-              const ids = new Set(State.filtered.map(a => a.id)), byDay = new Map();
-              for (const row of State.dailyRows) {
-                  if (row[1] < r.since || row[1] > r.until || !ids.has(row[0])) continue;
-                  let d = byDay.get(row[1]); if (!d) { d = { spend: 0, rev: 0, purchases: 0 }; byDay.set(row[1], d); }
-                  d.spend += row[2]; d.rev += row[7]; d.purchases += row[6];
-              }
-              if (!byDay.size) { el.style.display = 'none'; return; }
-              const lastDay = [...byDay.keys()].sort().pop();
-              let days = [], cur = r.since;
-              for (let guard = 0; cur <= lastDay && guard < 2000; guard++) { days.push(cur); cur = shiftDate(cur, 1); }
-              let pts = days.map(d => { const v = byDay.get(d) || { spend: 0, rev: 0, purchases: 0 }; return { label: d, spend: v.spend, rev: v.rev, purchases: v.purchases }; });
-              let weekly = false;
-              if (pts.length > TREND_WEEKLY_AFTER_DAYS) {
-                  weekly = true; const w = [];
-                  for (let i = 0; i < pts.length; i += 7) { const ch = pts.slice(i, i + 7); w.push({ label: ch[0].label, end: ch[ch.length - 1].label, spend: Utils.sum(ch.map(x => x.spend)), rev: Utils.sum(ch.map(x => x.rev)), purchases: Utils.sum(ch.map(x => x.purchases)) }); }
-                  pts = w;
-              }
-              const tS = Utils.sum(pts.map(p => p.spend)), tR = Utils.sum(pts.map(p => p.rev));
-              const header = `<div class="trend-head"><div><b>📈 ${weekly ? 'Weekly' : 'Daily'} spend vs revenue</b> <span class="trend-sub">${Utils.formatCurrencyRounded(tS)} spent · ${Utils.formatCurrencyRounded(tR)} revenue · ROAS ${tS > 0 ? (tR / tS).toFixed(2) : '0.00'}x</span></div>
-                  <div class="trend-legend"><span><i style="background:#8b5cf6"></i>Spend</span><span><i style="background:#34d399"></i>Revenue</span><button id="trendToggle" class="trend-btn">${State.trendHidden ? 'Show chart' : 'Hide chart'}</button></div></div>`;
-              if (State.trendHidden) { el.innerHTML = header; el.style.display = 'block'; return; }
-              const W = 1000, H = 230, L = 70, R = 14, T = 14, B = 30, pw = W - L - R, ph = H - T - B;
-              const max = Math.max(...pts.map(p => Math.max(p.spend, p.rev)), 1) * 1.08;
-              const x = i => L + (i + 0.5) * pw / pts.length, y = v => T + ph - (v / max) * ph, bw = Math.max(1, pw / pts.length * 0.7);
-              const money = v => '₹' + Utils.formatNumberShort(v);
-              const fmtD = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-              let svg = `<svg viewBox="0 0 ${W} ${H}" class="trend-svg" role="img" aria-label="Spend and revenue over time">`;
-              [0, 0.5, 1].forEach(g => { const yy = y(max / 1.08 * g); svg += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#222" stroke-width="1"/><text x="${L - 8}" y="${yy + 4}" text-anchor="end" fill="#71717a" font-size="12">${money(max / 1.08 * g)}</text>`; });
-              pts.forEach((p, i) => { const hh = Math.max(0, ph - (y(p.spend) - T)); svg += `<rect x="${x(i) - bw / 2}" y="${y(p.spend)}" width="${bw}" height="${hh}" fill="#8b5cf6" opacity=".85" rx="1"/>`; });
-              svg += `<polyline fill="none" stroke="#34d399" stroke-width="2" stroke-linejoin="round" points="${pts.map((p, i) => x(i).toFixed(1) + ',' + y(p.rev).toFixed(1)).join(' ')}"/>`;
-              const step = Math.max(1, Math.ceil(pts.length / 6));
-              pts.forEach((p, i) => { if (i % step === 0) svg += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" fill="#71717a" font-size="12">${fmtD(p.label)}</text>`; });
-              pts.forEach((p, i) => {
-                  const when = weekly ? fmtD(p.label) + ' – ' + fmtD(p.end) : fmtD(p.label);
-                  svg += `<rect x="${x(i) - pw / pts.length / 2}" y="${T}" width="${pw / pts.length}" height="${ph}" fill="transparent"><title>${when}: spend ${Utils.formatCurrencyRounded(p.spend)} · revenue ${Utils.formatCurrencyRounded(p.rev)} · ROAS ${p.spend > 0 ? (p.rev / p.spend).toFixed(2) : '0.00'}x · ${p.purchases} purchases</title></rect>`;
-              });
-              svg += '</svg>';
-              el.innerHTML = header + svg; el.style.display = 'block';
-          }
-
           function initNewControls() {
               syncControls();
               DOM.get('groupBy').addEventListener('change', e => { State.filters.groupBy = e.target.value; State.filters.group = 'all'; savePrefs(); applyFilters(); });
@@ -2428,7 +2370,6 @@ body {
                   const q = e.target.closest('.qchip'); if (q) { State.filters.quick = q.dataset.q; applyFilters(); return; }
                   if (e.target.closest('#showMoreBtn')) { State.shown = (State.shown || 0) + (State.view === 'table' ? PAGE_ROWS : PAGE_CARDS); UI.renderList(); return; }
                   const th = e.target.closest('th[data-sort]'); if (th) { setSort(th.dataset.sort); return; }
-                  if (e.target.closest('#trendToggle')) { State.trendHidden = !State.trendHidden; savePrefs(); renderTrend(); return; }
                   const row = e.target.closest('tr[data-ad-id]'); if (row && !e.target.closest('a')) UI.showModal(row.dataset.adId);
               });
           }
@@ -2724,7 +2665,6 @@ body {
                       ? new Date(daily.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
                       : '';
                   UI.setStatus(`${State.ads.length} ads${asOf ? ' • data as of ' + asOf + ' IST' : ''}`);
-                  State.dailyRows = daily.rows;
                   State.range = { since, until };
                   applyFilters();
                   DOM.get('toolbar').style.display = 'flex';
