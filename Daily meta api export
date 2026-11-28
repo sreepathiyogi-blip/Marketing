@@ -1,0 +1,57 @@
+name: Daily Meta ads export (Meta API)
+
+on:
+  schedule:
+    # GitHub cron is in UTC. 02:30 UTC = 08:00 IST.
+    - cron: "30 2 * * *"
+  workflow_dispatch:           # adds a "Run workflow" button in the Actions tab
+    inputs:
+      full_refresh:
+        description: "Re-pull ALL history (slower). Leave off for a normal run."
+        type: boolean
+        default: false
+
+permissions:
+  contents: write              # needed to commit the JSON files back to the repo
+
+concurrency:
+  group: meta-api-export
+  cancel-in-progress: false
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Export from Meta API
+        run: python scripts/export_meta_api.py
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_ACCOUNT_IDS: "1820431671907314,24539675529051798"
+          EXPORT_DAYS: "180"
+          REFRESH_DAYS: "30"
+          FULL_REFRESH: ${{ github.event.inputs.full_refresh }}
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Update ads data $(date -u +%Y-%m-%d)"
+            git pull --rebase
+            git push
+          fi
