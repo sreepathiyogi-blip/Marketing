@@ -1615,6 +1615,27 @@ body {
 
 @media (max-width: 768px) { .view-tools { margin-left: 0; } .quick-row { flex-basis: 100%; } }
 
+
+/* ═════════ v3: search hint + each ad's day-by-day data ═════════ */
+.search-hint { margin: -6px 0 14px; font-size: .84rem; color: var(--muted); }
+.search-hint b { color: var(--accent); }
+.search-hint i { font-style: normal; color: var(--muted-2); font-weight: 800; margin: 0 4px; }
+.search-hint .not { color: #f87171; }
+.search-hint .hint-tip { color: var(--muted-2); margin-left: 6px; font-size: .75rem; }
+
+.ad-daily { margin-top: 18px; padding-top: 16px; border-top: 1px solid #1a1a1a; }
+.adaily-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.adaily-head h5 { margin-bottom: 0 !important; }
+.adaily-btn { background: transparent; border: 1px solid #2a2a2e; color: var(--text); border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: .72rem; cursor: pointer; }
+.adaily-btn:hover { border-color: var(--accent); color: var(--accent); }
+.adaily-scroll { max-height: 300px; overflow: auto; border: 1px solid #1a1a1a; border-radius: 10px; background: #0d0d0d; }
+.adaily-tbl { width: 100%; border-collapse: collapse; font-size: .74rem; }
+.adaily-tbl th { position: sticky; top: 0; background: #141414; color: var(--muted); font-size: .62rem; text-transform: uppercase; letter-spacing: .6px; padding: 8px 8px; text-align: right; z-index: 1; }
+.adaily-tbl th:first-child, .adaily-tbl td:first-child { text-align: left; }
+.adaily-tbl td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #15151a; white-space: nowrap; }
+.adaily-total td { font-weight: 800; background: rgba(216, 180, 254, .08); position: sticky; top: 28px; }
+.adaily-empty { color: var(--muted-2); font-size: .82rem; padding: 8px 0; }
+
     </style>
     </head>
 
@@ -1624,7 +1645,7 @@ body {
             <div class="logo">Kenaz Ad Studio</div>
 
             <div class="search-box" style="margin-right:12px">
-                <input id="globalSearch" placeholder="Search ads by name, id, account, product, permalink..."
+                <input id="globalSearch" placeholder="Search: fortuna, oud ameer, -partnership" title="Comma = several names (any of them). Space = all words. Minus = leave out. Quotes = exact phrase."
                     aria-label="Search ads" />
                 <button id="clearSearch" aria-label="Clear search">✕</button>
             </div>
@@ -1802,6 +1823,7 @@ body {
                 </div>
             </div>
             <div class="range-label" id="rangeLabel" style="display:none"></div>
+            <div class="search-hint" id="searchHint" style="display:none"></div>
             <div class="summary" id="summary" style="display:none" role="region" aria-label="Performance summary"></div>
             <div id="content">
                 <div style="padding:60px 20px;text-align:center;color:var(--muted-2)">
@@ -1827,6 +1849,7 @@ body {
                     <div class="metrics-section">
                         <h5>Performance Metrics</h5>
                         <div id="metricsGrid"></div>
+                        <div id="adDaily" class="ad-daily"></div>
                         <div
                             style="margin-top:20px; border-top:1px solid #1a1a1a; padding-top:16px; padding-left:20px; padding-right:20px;">
                             <h5
@@ -1937,6 +1960,7 @@ body {
               compareEnabled: false,
               prevRange: null,
               range: null,
+              dailyRows: null,
               filters: { account: null, group: 'all', groupBy: 'product', search: '', quick: 'all' },
               view: 'cards',
               embeds: true,          // Instagram preview inside each card (the original look); the checkbox can turn it off
@@ -2250,12 +2274,84 @@ body {
               if (skip !== 'account' && f.account) list = list.filter(a => a.account === f.account);
               if (skip !== 'quick' && f.quick !== 'all') { const q = QUICK_FILTERS.find(x => x.key === f.quick); if (q) list = list.filter(q.test); }
               if (skip !== 'search' && f.search) {
-                  const s = f.search;
-                  list = list.filter(a => [a.name, a.id, a.account, a.product, a.funnel, a.creativeType, a.creator, a.campaignClean, a.permalink, a.bestLink]
-                      .some(v => String(v || '').toLowerCase().includes(s)));
+                  const groups = parseSearch(f.search);
+                  if (groups.length) list = list.filter(a => matchGroups(a, groups));
               }
               if (skip !== 'group' && f.group !== 'all') { const dim = DIMENSIONS[f.groupBy]; list = list.filter(a => (dim.get(a) || 'Other') === f.group); }
               return list;
+          }
+
+          // ── search for several names at once ──
+          //   fortuna, oud ameer     -> ads matching "fortuna" OR "oud ameer"     (comma = OR)
+          //   fortuna reel           -> ads matching BOTH words                   (space = AND)
+          //   fortuna -partnership   -> Fortuna ads WITHOUT "partnership"         (minus = leave out)
+          //   "oud ameer"            -> the exact phrase
+          function parseSearch(q) {
+              const groups = [];
+              String(q || '').toLowerCase().split(/[,;|]/).forEach(part => {
+                  const must = [], not = [], re = /(-?)"([^"]+)"|(-?)(\S+)/g; let m;
+                  while ((m = re.exec(part))) {
+                      const term = (m[2] || m[4] || '').trim();
+                      if (!term || term === '-') continue;
+                      ((m[1] || m[3]) ? not : must).push(term);
+                  }
+                  if (must.length || not.length) groups.push({ must, not });
+              });
+              return groups;
+          }
+          function buildHay(a) {
+              return [a.name, a.id, a.account, ACCOUNT_NAMES[a.account], a.product, a.funnel, a.creativeType, a.format, a.creator, a.audience,
+                  a.campaignClean, a.adset, a.status, a.permalink, a.bestLink].filter(Boolean).join(' ').toLowerCase();
+          }
+          function matchGroups(a, groups) {
+              const h = a._hay || (a._hay = buildHay(a));
+              return groups.some(g => g.must.every(t => h.includes(t)) && !g.not.some(t => h.includes(t)));
+          }
+          function updateSearchHint() {
+              const el = DOM.get('searchHint'); if (!el) return;
+              const groups = parseSearch(State.filters.search);
+              if (!groups.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
+              const part = g => (g.must.length ? g.must.map(t => '<b>' + Utils.escape(t) + '</b>').join(' + ') : 'everything')
+                  + (g.not.length ? ' <span class="not">without ' + g.not.map(t => Utils.escape(t)).join(', ') + '</span>' : '');
+              el.innerHTML = '🔎 Showing ads matching ' + groups.map(part).join(' <i>OR</i> ') + ` · <b>${State.filtered.length}</b> ads`
+                  + ' <span class="hint-tip">(comma = several names, minus = leave out)</span>';
+              el.style.display = 'block';
+          }
+
+          // ── each ad's own day-by-day data (shown in the ad popup) ──
+          function fmtDay(iso) { return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit', timeZone: 'UTC' }); }
+          function adDailyRows(ad) {
+              const r = State.range; if (!State.dailyRows || !r) return [];
+              return State.dailyRows.filter(x => x[0] === ad.id && x[1] >= r.since && x[1] <= r.until).sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0));
+          }
+          function renderAdDaily(ad) {
+              const box = document.getElementById('adDaily'); if (!box) return;
+              const rows = adDailyRows(ad);
+              if (!rows.length) { box.innerHTML = '<h5>📅 Day-by-day data</h5><div class="adaily-empty">No spend or impressions for this ad in the selected dates.</div>'; return; }
+              const sum = i => rows.reduce((t, x) => t + (+x[i] || 0), 0);
+              const roasCell = (sp, rv) => sp > 0 ? `<td class="roas-cell ${roasClass(rv / sp)}">${(rv / sp).toFixed(2)}x</td>` : '<td>—</td>';
+              const ctr = (cl, im) => im > 0 ? ((cl / im) * 100).toFixed(2) + '%' : '—';
+              const line = x => `<tr><td>${fmtDay(x[1])}</td><td>${Utils.formatCurrencyRounded(x[2])}</td><td>${Utils.formatCurrencyRounded(x[7])}</td>${roasCell(x[2], x[7])}<td>${Utils.formatNumberLocale(x[6])}</td><td>${ctr(x[4], x[3])}</td></tr>`;
+              const total = `<tr class="adaily-total"><td>Total · ${rows.length} days</td><td>${Utils.formatCurrencyRounded(sum(2))}</td><td>${Utils.formatCurrencyRounded(sum(7))}</td>${roasCell(sum(2), sum(7))}<td>${Utils.formatNumberLocale(sum(6))}</td><td>${ctr(sum(4), sum(3))}</td></tr>`;
+              box.innerHTML = `<div class="adaily-head"><h5>📅 Day-by-day data</h5><button type="button" id="adDailyCsv" class="adaily-btn">⬇ CSV</button></div>`
+                  + `<div class="adaily-scroll"><table class="adaily-tbl"><thead><tr><th>Date</th><th>Spend</th><th>Revenue</th><th>ROAS</th><th>Orders</th><th>CTR</th></tr></thead><tbody>${total}${rows.map(line).join('')}</tbody></table></div>`;
+              box.querySelector('#adDailyCsv').onclick = () => {
+                  const csv = buildAdDailyCsv(ad, rows);
+                  const nm = String(ad.name || 'ad').replace(/[^a-z0-9]+/gi, '_').slice(0, 50);
+                  const a = document.createElement('a');
+                  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+                  a.download = `${nm}_${ad.id}_daily.csv`; document.body.appendChild(a); a.click();
+                  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+              };
+          }
+          function buildAdDailyCsv(ad, rows) {
+              const head = ['Date', 'Spend', 'Revenue', 'ROAS', 'Impressions', 'Reach', 'Link clicks', 'CTR %', 'CPC', 'CPM', 'Purchases', 'Cost per purchase',
+                  'Landing page views', 'Adds to cart', 'Checkouts', '3 sec views', 'Thruplays', '100% views'];
+              const f2 = v => (Math.round((+v || 0) * 100) / 100).toString();
+              const lines = rows.slice().sort((a, b) => (a[1] < b[1] ? -1 : 1)).map(x => [x[1], f2(x[2]), f2(x[7]), x[2] > 0 ? f2(x[7] / x[2]) : '0', x[3], x[5], x[4],
+                  x[3] > 0 ? f2((x[4] / x[3]) * 100) : '0', x[4] > 0 ? f2(x[2] / x[4]) : '0', x[3] > 0 ? f2((x[2] * 1000) / x[3]) : '0', f2(x[6]), x[6] > 0 ? f2(x[2] / x[6]) : '0',
+                  x[8], x[9], x[10], x[11], x[12] || 0, x[13] || 0].join(','));
+              return [head.join(',')].concat(lines).join('\n');
           }
 
           function applyFilters() {
@@ -2269,6 +2365,7 @@ body {
               renderFilterBars();
               UI.renderSummary();
               updateRangeLabel();
+              updateSearchHint();
               sortAndRender();
           }
           function setGroup(g) { State.filters.group = g; applyFilters(); }
@@ -2666,6 +2763,7 @@ body {
                       : '';
                   UI.setStatus(`${State.ads.length} ads${asOf ? ' • data as of ' + asOf + ' IST' : ''}`);
                   State.range = { since, until };
+                  State.dailyRows = daily.rows;
                   applyFilters();
                   DOM.get('toolbar').style.display = 'flex';
                   DOM.get('exportBtn').disabled = !State.ads.length;
@@ -2807,6 +2905,7 @@ ${cmp && State.prevRange ? `<div style="margin-top:10px;font-size:.7rem;color:va
               document.body.style.overflow = 'hidden';
               const modalMain = document.querySelector('.modal-main');
               if (modalMain) modalMain.scrollTop = 0;
+              try { renderAdDaily(ad); } catch (e) { }
               try { renderSimilarAds(ad); } catch (e) { }
               try { renderCompetitorAds(ad); } catch (e) { }
           }
@@ -3236,7 +3335,7 @@ ${cmp && State.prevRange ? `<div style="margin-top:10px;font-size:.7rem;color:va
 
           window.State = State;
           window.DOM = DOM;
-          window.AppController = { load: loadAds, showModal: UI.showModal, parseAdNames };
+          window.AppController = { load: loadAds, showModal: UI.showModal, parseAdNames, parseSearch, adDailyRows, buildAdDailyCsv };
 
           function safeSet(id, value) { try { const el = document.getElementById(id); if (el) el.value = value; } catch (e) { } }
 
