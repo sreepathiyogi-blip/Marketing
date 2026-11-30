@@ -1636,9 +1636,9 @@ body {
 .adaily-chips .good { color: var(--success); background: rgba(52, 211, 153, .10); border-color: rgba(52, 211, 153, .25); }
 .adaily-chips .bad { color: #f87171; background: rgba(248, 113, 113, .10); border-color: rgba(248, 113, 113, .25); }
 .adaily-wrap { border: 1px solid #1a1a1a; border-radius: 12px; overflow: hidden; background: #0d0d0d; }
-.adaily-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .74rem; font-variant-numeric: tabular-nums; }
-.adaily-tbl th { background: #141414; color: var(--muted); font-size: .6rem; text-transform: uppercase; letter-spacing: .5px; padding: 9px 6px; text-align: right; font-weight: 800; }
-.adaily-tbl td { padding: 8px 6px; text-align: right; border-top: 1px solid #15151a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adaily-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .72rem; font-variant-numeric: tabular-nums; }
+.adaily-tbl th { background: #141414; color: var(--muted); font-size: .58rem; text-transform: uppercase; letter-spacing: .4px; padding: 9px 5px; text-align: right; font-weight: 800; }
+.adaily-tbl td { padding: 8px 5px; text-align: right; border-top: 1px solid #15151a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .adaily-tbl th:first-child, .adaily-tbl td:first-child { text-align: left; padding-left: 10px; }
 .adaily-tbl th:last-child, .adaily-tbl td:last-child { padding-right: 10px; }
 .adaily-tbl tbody tr:nth-child(odd) { background: rgba(255, 255, 255, .02); }
@@ -1648,6 +1648,13 @@ body {
 .adaily-total .sub { display: block; font-size: .6rem; font-weight: 700; color: var(--muted); margin-top: 1px; }
 .adaily-more { width: 100%; margin-top: 10px; padding: 9px; background: transparent; border: 1px dashed #2a2a2e; border-radius: 10px; color: var(--accent); font-weight: 700; cursor: pointer; font-size: .78rem; }
 .adaily-more:hover { background: rgba(216, 180, 254, .06); border-color: var(--accent); }
+
+/* hook rate colours (same idea as ROAS: green strong, amber ok, red weak) */
+.hook-cell.good { color: var(--success); font-weight: 700; }
+.hook-cell.mid { color: #ffb84d; font-weight: 700; }
+.hook-cell.bad { color: #f87171; font-weight: 700; }
+.metric-card.danger .metric-value { color: #f87171; }
+.mini-row .hook-cell { font-weight: 800; }
 
     </style>
     </head>
@@ -2197,6 +2204,8 @@ body {
           // ═══════════════════════════════════════════════════════════════════════
           const ROAS_BREAKEVEN = 1;        // below this the ad is not paying for itself
           const ROAS_GOOD = 2;             // at or above this = a winner
+          const HOOK_GOOD = 30;            // hook rate (3-second video views / impressions) at or above this = strong opening
+          const HOOK_OK = 20;              // below this the first seconds of the video are not stopping the scroll
           const MIN_SPEND_FLAG = 1000;     // Rs spent before an ad can be flagged as losing / wasting money
           const PAGE_CARDS = 24;           // cards shown at a time
           const PAGE_ROWS = 60;            // table rows shown at a time
@@ -2242,6 +2251,7 @@ body {
               { key: 'tired', label: '😴 Fatigued', test: a => getFatigueLevel(a).level !== 'fresh' }
           ];
 
+          const hookClass = h => (!(h > 0) ? '' : h >= HOOK_GOOD ? 'good' : h >= HOOK_OK ? 'mid' : 'bad');
           const roasClass = r => (r >= ROAS_GOOD ? 'good' : r >= ROAS_BREAKEVEN ? 'mid' : 'bad');
 
           function parseAdNames(adName, campName) {
@@ -2347,15 +2357,16 @@ body {
               const shortDay = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: 'UTC' });
               const roasCell = (sp, rv) => sp > 0 ? `<td class="roas-cell ${roasClass(rv / sp)}">${(rv / sp).toFixed(2)}x</td>` : '<td>—</td>';
               const ctr = (cl, im) => im > 0 ? ((cl / im) * 100).toFixed(2) + '%' : '—';
-              const line = x => `<tr><td title="${fmtDay(x[1])}">${shortDay(x[1])}</td><td>${Utils.formatCurrencyRounded(x[2])}</td><td>${Utils.formatCurrencyRounded(x[7])}</td>${roasCell(x[2], x[7])}<td>${Utils.formatNumberLocale(x[6])}</td><td>${ctr(x[4], x[3])}</td></tr>`;
-              const total = `<tr class="adaily-total"><td>Total<span class="sub">${rows.length} days</span></td><td>${Utils.formatCurrencyRounded(sum(2))}</td><td>${Utils.formatCurrencyRounded(sum(7))}</td>${roasCell(sum(2), sum(7))}<td>${Utils.formatNumberLocale(sum(6))}</td><td>${ctr(sum(4), sum(3))}</td></tr>`;
+              const hookCell = (v3, im) => (im > 0 && v3 > 0) ? `<td class="hook-cell ${hookClass((v3 / im) * 100)}">${((v3 / im) * 100).toFixed(1)}%</td>` : '<td>—</td>';
+              const line = x => `<tr><td title="${fmtDay(x[1])}">${shortDay(x[1])}</td><td>${Utils.formatCurrencyRounded(x[2])}</td><td>${Utils.formatCurrencyRounded(x[7])}</td>${roasCell(x[2], x[7])}<td>${Utils.formatNumberLocale(x[6])}</td><td>${ctr(x[4], x[3])}</td>${hookCell(x[11], x[3])}</tr>`;
+              const total = `<tr class="adaily-total"><td>Total<span class="sub">${rows.length} days</span></td><td>${Utils.formatCurrencyRounded(sum(2))}</td><td>${Utils.formatCurrencyRounded(sum(7))}</td>${roasCell(sum(2), sum(7))}<td>${Utils.formatNumberLocale(sum(6))}</td><td>${ctr(sum(4), sum(3))}</td>${hookCell(sum(11), sum(3))}</tr>`;
               const spendDays = rows.filter(x => x[2] > 0).map(x => ({ d: x[1], r: x[7] / x[2] })).sort((p, q) => q.r - p.r);
               const chips = spendDays.length >= 3
                   ? `<div class="adaily-chips"><span class="good">▲ Best day ${shortDay(spendDays[0].d)} · ${spendDays[0].r.toFixed(2)}x</span><span class="bad">▼ Worst day ${shortDay(spendDays[spendDays.length - 1].d)} · ${spendDays[spendDays.length - 1].r.toFixed(2)}x</span></div>` : '';
               const more = rows.length > FIRST ? `<button type="button" id="adDailyMore" class="adaily-more">${expanded ? 'Show fewer days ▴' : 'Show all ' + rows.length + ' days ▾'}</button>` : '';
               box.innerHTML = `<div class="adaily-head"><h5>📅 Day-by-day data</h5><button type="button" id="adDailyCsv" class="adaily-btn">⬇ CSV</button></div>${chips}`
-                  + `<div class="adaily-wrap"><table class="adaily-tbl"><colgroup><col style="width:17%"><col style="width:22%"><col style="width:22%"><col style="width:13%"><col style="width:12%"><col style="width:14%"></colgroup>`
-                  + `<thead><tr><th>Date</th><th>Spend</th><th>Revenue</th><th>ROAS</th><th>Orders</th><th>CTR</th></tr></thead><tbody>${total}${shown.map(line).join('')}</tbody></table></div>${more}`;
+                  + `<div class="adaily-wrap"><table class="adaily-tbl"><colgroup><col style="width:15%"><col style="width:19%"><col style="width:19%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:13%"></colgroup>`
+                  + `<thead><tr><th>Date</th><th>Spend</th><th>Revenue</th><th>ROAS</th><th>Orders</th><th>CTR</th><th title="3-second video views ÷ impressions">Hook</th></tr></thead><tbody>${total}${shown.map(line).join('')}</tbody></table></div>${more}`;
               const moreBtn = box.querySelector('#adDailyMore'); if (moreBtn) moreBtn.onclick = () => renderAdDaily(ad, !expanded);
               box.querySelector('#adDailyCsv').onclick = () => {
                   const csv = buildAdDailyCsv(ad, rows);
@@ -2368,11 +2379,11 @@ body {
           }
           function buildAdDailyCsv(ad, rows) {
               const head = ['Date', 'Spend', 'Revenue', 'ROAS', 'Impressions', 'Reach', 'Link clicks', 'CTR %', 'CPC', 'CPM', 'Purchases', 'Cost per purchase',
-                  'Landing page views', 'Adds to cart', 'Checkouts', '3 sec views', 'Thruplays', '100% views'];
+                  'Landing page views', 'Adds to cart', 'Checkouts', '3 sec views', 'Hook rate %', 'Thruplays', 'Hold rate %', '100% views', 'Completion rate %'];
               const f2 = v => (Math.round((+v || 0) * 100) / 100).toString();
               const lines = rows.slice().sort((a, b) => (a[1] < b[1] ? -1 : 1)).map(x => [x[1], f2(x[2]), f2(x[7]), x[2] > 0 ? f2(x[7] / x[2]) : '0', x[3], x[5], x[4],
                   x[3] > 0 ? f2((x[4] / x[3]) * 100) : '0', x[4] > 0 ? f2(x[2] / x[4]) : '0', x[3] > 0 ? f2((x[2] * 1000) / x[3]) : '0', f2(x[6]), x[6] > 0 ? f2(x[2] / x[6]) : '0',
-                  x[8], x[9], x[10], x[11], x[12] || 0, x[13] || 0].join(','));
+                  x[8], x[9], x[10], x[11], x[3] > 0 ? f2(((x[11] || 0) / x[3]) * 100) : '0', x[12] || 0, x[3] > 0 ? f2(((x[12] || 0) / x[3]) * 100) : '0', x[13] || 0, x[3] > 0 ? f2(((x[13] || 0) / x[3]) * 100) : '0'].join(','));
               return [head.join(',')].concat(lines).join('\n');
           }
 
@@ -2564,7 +2575,7 @@ body {
             <div class="metric"><div class="label">CTR</div><div class="value">${Utils.formatPercent(ad.ctr || 0)}</div></div>
             <div class="metric"><div class="label">CPC</div><div class="value">${Utils.formatCurrency(ad.cpc || 0)}</div></div>
           </div>
-          <div class="mini-row"><span>${Utils.formatNumberLocale(ad.imp || 0)} imp</span><span>${Utils.formatCurrency(ad.cpm || 0)} CPM</span></div>
+          <div class="mini-row"><span>${Utils.formatNumberLocale(ad.imp || 0)} imp</span><span>${Utils.formatCurrency(ad.cpm || 0)} CPM</span>${ad.hookRate > 0 ? `<span class="hook-cell ${hookClass(ad.hookRate)}" title="Hook rate: 3-second video views ÷ impressions">🎣 ${ad.hookRate.toFixed(1)}%</span>` : ''}</div>
           <div class="link-section" style="margin-top:8px">
             <div class="copy-link">
               <input type="text" value="${shareDisplay}" readonly aria-label="Ad link">
@@ -2591,7 +2602,7 @@ body {
                           + `<td class="num roas-cell ${rc}">${a.spend > 0 ? (a.roas || 0).toFixed(2) + 'x' : '—'}</td><td class="num">${Utils.formatNumberLocale(a.purchases || 0)}</td>`
                           + `<td class="num">${a.cpp ? Utils.formatCurrencyRounded(a.cpp) : '—'}</td><td class="num">${Utils.formatPercent(a.ctr || 0)}</td>`
                           + `<td class="num">${a.cpc ? Utils.formatCurrency(a.cpc) : '—'}</td><td class="num">${a.cpm ? Utils.formatCurrencyRounded(a.cpm) : '—'}</td>`
-                          + `<td class="num">${a.hookRate ? a.hookRate.toFixed(1) + '%' : '—'}</td><td class="num">${a.frequency ? a.frequency.toFixed(1) + 'x' : '—'}</td></tr>`;
+                          + `<td class="num hook-cell ${hookClass(a.hookRate)}">${a.hookRate ? a.hookRate.toFixed(1) + '%' : '—'}</td><td class="num">${a.frequency ? a.frequency.toFixed(1) + 'x' : '—'}</td></tr>`;
                   }).join('');
                   return `<div class="tbl-wrap"><table class="tbl"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
               },
@@ -2860,6 +2871,10 @@ ${renderFunnel(ad)}
 <div class="metric-card"><div class="metric-label">Impressions</div><div class="metric-value">${Utils.formatNumberLocale(ad.imp)}</div>${cb(ad.imp, ad.prev?.imp)}</div>
 <div class="metric-card"><div class="metric-label">Clicks</div><div class="metric-value">${Utils.formatNumberLocale(ad.clicks || 0)}</div>${cb(ad.clicks, ad.prev?.clicks)}</div>
 </div>
+  <div class="metric-row">
+  <div class="metric-card ${{good: 'success', mid: 'warning', bad: 'danger'}[hookClass(ad.hookRate)] || ''}" title="3-second video views ÷ impressions"><div class="metric-label">Hook rate</div><div class="metric-value">${ad.hookRate > 0 ? ad.hookRate.toFixed(1) + '%' : '—'}</div></div>
+  <div class="metric-card" title="ThruPlays (15 sec or finished) ÷ impressions"><div class="metric-label">Hold rate</div><div class="metric-value">${ad.holdRate > 0 ? ad.holdRate.toFixed(1) + '%' : '—'}</div></div>
+  </div>
 <div class="metric-row">
 <div class="metric-card ${getFatigueLevel(ad).level === 'danger' ? 'warning' : ''}"><div class="metric-label">Frequency</div><div class="metric-value">${(ad.frequency || 0).toFixed(2)}x</div></div>
 <div class="metric-card"><div class="metric-label">Fatigue</div><div class="metric-value" style="font-size:.95rem">${getFatigueLevel(ad).label}</div></div>
