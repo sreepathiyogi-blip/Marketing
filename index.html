@@ -1628,13 +1628,26 @@ body {
 .adaily-head h5 { margin-bottom: 0 !important; }
 .adaily-btn { background: transparent; border: 1px solid #2a2a2e; color: var(--text); border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: .72rem; cursor: pointer; }
 .adaily-btn:hover { border-color: var(--accent); color: var(--accent); }
-.adaily-scroll { max-height: 300px; overflow: auto; border: 1px solid #1a1a1a; border-radius: 10px; background: #0d0d0d; }
-.adaily-tbl { width: 100%; border-collapse: collapse; font-size: .74rem; }
-.adaily-tbl th { position: sticky; top: 0; background: #141414; color: var(--muted); font-size: .62rem; text-transform: uppercase; letter-spacing: .6px; padding: 8px 8px; text-align: right; z-index: 1; }
-.adaily-tbl th:first-child, .adaily-tbl td:first-child { text-align: left; }
-.adaily-tbl td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #15151a; white-space: nowrap; }
-.adaily-total td { font-weight: 800; background: rgba(216, 180, 254, .08); position: sticky; top: 28px; }
 .adaily-empty { color: var(--muted-2); font-size: .82rem; padding: 8px 0; }
+
+/* day-by-day table: fits the popup width, no inner scroll box, solid total row */
+.adaily-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.adaily-chips span { font-size: .72rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; border: 1px solid #242424; }
+.adaily-chips .good { color: var(--success); background: rgba(52, 211, 153, .10); border-color: rgba(52, 211, 153, .25); }
+.adaily-chips .bad { color: #f87171; background: rgba(248, 113, 113, .10); border-color: rgba(248, 113, 113, .25); }
+.adaily-wrap { border: 1px solid #1a1a1a; border-radius: 12px; overflow: hidden; background: #0d0d0d; }
+.adaily-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .74rem; font-variant-numeric: tabular-nums; }
+.adaily-tbl th { background: #141414; color: var(--muted); font-size: .6rem; text-transform: uppercase; letter-spacing: .5px; padding: 9px 6px; text-align: right; font-weight: 800; }
+.adaily-tbl td { padding: 8px 6px; text-align: right; border-top: 1px solid #15151a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adaily-tbl th:first-child, .adaily-tbl td:first-child { text-align: left; padding-left: 10px; }
+.adaily-tbl th:last-child, .adaily-tbl td:last-child { padding-right: 10px; }
+.adaily-tbl tbody tr:nth-child(odd) { background: rgba(255, 255, 255, .02); }
+.adaily-tbl tbody tr:hover { background: rgba(216, 180, 254, .06); }
+.adaily-tbl tbody tr.adaily-total { background: #1a1626; }
+.adaily-total td { font-weight: 800; border-top: 0 !important; }
+.adaily-total .sub { display: block; font-size: .6rem; font-weight: 700; color: var(--muted); margin-top: 1px; }
+.adaily-more { width: 100%; margin-top: 10px; padding: 9px; background: transparent; border: 1px dashed #2a2a2e; border-radius: 10px; color: var(--accent); font-weight: 700; cursor: pointer; font-size: .78rem; }
+.adaily-more:hover { background: rgba(216, 180, 254, .06); border-color: var(--accent); }
 
     </style>
     </head>
@@ -2324,17 +2337,26 @@ body {
               const r = State.range; if (!State.dailyRows || !r) return [];
               return State.dailyRows.filter(x => x[0] === ad.id && x[1] >= r.since && x[1] <= r.until).sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0));
           }
-          function renderAdDaily(ad) {
+          function renderAdDaily(ad, expanded) {
               const box = document.getElementById('adDaily'); if (!box) return;
               const rows = adDailyRows(ad);
               if (!rows.length) { box.innerHTML = '<h5>📅 Day-by-day data</h5><div class="adaily-empty">No spend or impressions for this ad in the selected dates.</div>'; return; }
+              const FIRST = 14;                                   // show the latest 14 days; the rest opens with one click (no scroll box inside the popup)
+              const shown = expanded ? rows : rows.slice(0, FIRST);
               const sum = i => rows.reduce((t, x) => t + (+x[i] || 0), 0);
+              const shortDay = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: 'UTC' });
               const roasCell = (sp, rv) => sp > 0 ? `<td class="roas-cell ${roasClass(rv / sp)}">${(rv / sp).toFixed(2)}x</td>` : '<td>—</td>';
               const ctr = (cl, im) => im > 0 ? ((cl / im) * 100).toFixed(2) + '%' : '—';
-              const line = x => `<tr><td>${fmtDay(x[1])}</td><td>${Utils.formatCurrencyRounded(x[2])}</td><td>${Utils.formatCurrencyRounded(x[7])}</td>${roasCell(x[2], x[7])}<td>${Utils.formatNumberLocale(x[6])}</td><td>${ctr(x[4], x[3])}</td></tr>`;
-              const total = `<tr class="adaily-total"><td>Total · ${rows.length} days</td><td>${Utils.formatCurrencyRounded(sum(2))}</td><td>${Utils.formatCurrencyRounded(sum(7))}</td>${roasCell(sum(2), sum(7))}<td>${Utils.formatNumberLocale(sum(6))}</td><td>${ctr(sum(4), sum(3))}</td></tr>`;
-              box.innerHTML = `<div class="adaily-head"><h5>📅 Day-by-day data</h5><button type="button" id="adDailyCsv" class="adaily-btn">⬇ CSV</button></div>`
-                  + `<div class="adaily-scroll"><table class="adaily-tbl"><thead><tr><th>Date</th><th>Spend</th><th>Revenue</th><th>ROAS</th><th>Orders</th><th>CTR</th></tr></thead><tbody>${total}${rows.map(line).join('')}</tbody></table></div>`;
+              const line = x => `<tr><td title="${fmtDay(x[1])}">${shortDay(x[1])}</td><td>${Utils.formatCurrencyRounded(x[2])}</td><td>${Utils.formatCurrencyRounded(x[7])}</td>${roasCell(x[2], x[7])}<td>${Utils.formatNumberLocale(x[6])}</td><td>${ctr(x[4], x[3])}</td></tr>`;
+              const total = `<tr class="adaily-total"><td>Total<span class="sub">${rows.length} days</span></td><td>${Utils.formatCurrencyRounded(sum(2))}</td><td>${Utils.formatCurrencyRounded(sum(7))}</td>${roasCell(sum(2), sum(7))}<td>${Utils.formatNumberLocale(sum(6))}</td><td>${ctr(sum(4), sum(3))}</td></tr>`;
+              const spendDays = rows.filter(x => x[2] > 0).map(x => ({ d: x[1], r: x[7] / x[2] })).sort((p, q) => q.r - p.r);
+              const chips = spendDays.length >= 3
+                  ? `<div class="adaily-chips"><span class="good">▲ Best day ${shortDay(spendDays[0].d)} · ${spendDays[0].r.toFixed(2)}x</span><span class="bad">▼ Worst day ${shortDay(spendDays[spendDays.length - 1].d)} · ${spendDays[spendDays.length - 1].r.toFixed(2)}x</span></div>` : '';
+              const more = rows.length > FIRST ? `<button type="button" id="adDailyMore" class="adaily-more">${expanded ? 'Show fewer days ▴' : 'Show all ' + rows.length + ' days ▾'}</button>` : '';
+              box.innerHTML = `<div class="adaily-head"><h5>📅 Day-by-day data</h5><button type="button" id="adDailyCsv" class="adaily-btn">⬇ CSV</button></div>${chips}`
+                  + `<div class="adaily-wrap"><table class="adaily-tbl"><colgroup><col style="width:17%"><col style="width:22%"><col style="width:22%"><col style="width:13%"><col style="width:12%"><col style="width:14%"></colgroup>`
+                  + `<thead><tr><th>Date</th><th>Spend</th><th>Revenue</th><th>ROAS</th><th>Orders</th><th>CTR</th></tr></thead><tbody>${total}${shown.map(line).join('')}</tbody></table></div>${more}`;
+              const moreBtn = box.querySelector('#adDailyMore'); if (moreBtn) moreBtn.onclick = () => renderAdDaily(ad, !expanded);
               box.querySelector('#adDailyCsv').onclick = () => {
                   const csv = buildAdDailyCsv(ad, rows);
                   const nm = String(ad.name || 'ad').replace(/[^a-z0-9]+/gi, '_').slice(0, 50);
